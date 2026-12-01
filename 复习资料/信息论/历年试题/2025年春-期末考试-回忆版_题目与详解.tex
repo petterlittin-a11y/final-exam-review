@@ -1,0 +1,706 @@
+\documentclass[11pt,a4paper,fontset=windows]{ctexart}
+\usepackage{amsmath,amssymb,amsthm,bm}
+\usepackage{geometry}
+\usepackage{booktabs,array,tabularx,longtable}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{needspace}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+
+\geometry{a4paper,top=2.25cm,bottom=2.25cm,left=2.25cm,right=2.25cm,headheight=14pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{2em}
+\allowdisplaybreaks[4]
+\widowpenalty=10000
+\clubpenalty=10000
+
+\definecolor{Ink}{HTML}{201F1D}
+\definecolor{Accent}{HTML}{2F91B2}
+\definecolor{Muted}{HTML}{85837B}
+\definecolor{Paper}{HTML}{F2F2F1}
+\definecolor{Rule}{HTML}{C5BEA9}
+
+\titleformat{\section}{\Large\bfseries\color{Ink}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{Ink}}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{1.2em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1em}{0.5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small 2025年春季信息论期末考试}
+\fancyhead[R]{\small 题目与逐题详解}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\color{Rule}\hrule width\headwidth height 0.4pt}
+
+\newcommand{\E}{\mathbb E}
+\newcommand{\I}{I}
+\newcommand{\hb}[1]{h_2\!\left(#1\right)}
+\newcommand{\xor}{\oplus}
+\newcommand{\given}{\,\middle|\,}
+\newcommand{\diff}{\mathop{}\!\mathrm{d}}
+\newcommand{\question}[1]{\needspace{5\baselineskip}\noindent\textbf{#1}\quad}
+
+\usepackage[colorlinks=true,linkcolor=Ink,urlcolor=Accent,citecolor=Accent,
+  bookmarks=true,bookmarksnumbered=true,unicode=true]{hyperref}
+\hypersetup{
+  pdftitle={2025年春季信息论期末考试题目与详解},
+  pdfauthor={信息论复习资料整理},
+  pdfsubject={信息论期末考试题目、证明与逐题详解},
+  pdfkeywords={信息论,信道容量,率失真,广播信道,Huffman码,Hamming码,LDPC,A律量化}
+}
+
+\begin{document}
+
+\tableofcontents
+\newpage
+
+\section{论述题}
+
+除特别说明外，\(\log\) 均以 2 为底，信息量单位为 bit；二元域上的加法均为模二加法。
+
+\question{1.}设连续信源 \(X_1\) 的平均功率为 \(P_1\)，证明
+\[
+  h(X_1)\leq \frac12\log(2\pi eP_1).
+\]
+
+\textbf{平均功率条件。}这里 \(\E[X_1^2]\leq P_1\)。以下证明不需要预先假设均值为零，最大差熵在零均值高斯分布时达到。
+
+\textbf{证明。}令 \(f\) 为 \(X_1\) 的任一概率密度，并取参考密度
+\[
+  g(x)=\frac{1}{\sqrt{2\pi P_1}}
+  \exp\!\left(-\frac{x^2}{2P_1}\right),
+\]
+即 \(Z\sim\mathcal N(0,P_1)\) 的密度。相对熵非负，故
+\[
+  0\leq D(f\|g)
+  =\int f(x)\log\frac{f(x)}{g(x)}\diff x
+  =-h(X_1)-\E_f[\log g(X_1)].
+\]
+代入 \(g\)，得到
+\[
+  D(f\|g)
+  =-h(X_1)+\frac12\log(2\pi P_1)
+   +\frac{\E[X_1^2]}{2P_1}\log e.
+\]
+由 \(D(f\|g)\geq0\) 与 \(\E[X_1^2]\leq P_1\)，得到
+\begin{align*}
+  h(X_1)
+  &\leq \frac12\log(2\pi P_1)
+    +\frac{\E[X_1^2]}{2P_1}\log e\\
+  &\leq \frac12\log(2\pi P_1)+\frac12\log e
+  =\frac12\log(2\pi eP_1).
+\end{align*}
+当 \(f=g\) 时，\(D(f\|g)=0\) 且 \(\E[X_1^2]=P_1\)，两个不等号同时取等。因此固定平均功率的连续信源在功率约束下的最大差熵由高斯分布取得。
+
+\question{2.}说明 LDPC 码校验矩阵 \(H\) 的特点。
+
+\textbf{答。}LDPC 码由二元域上的稀疏校验矩阵
+\[
+  H\in\mathbb F_2^{m\times n},\qquad
+  \mathcal C=\{c\in\mathbb F_2^n:cH^T=0\}
+\]
+定义，其核心特点如下。
+\begin{enumerate}[label=\arabic*.,leftmargin=2em,itemsep=0.3em]
+  \item \textbf{稀疏性：}矩阵中绝大多数元素为 0，1 的数量随码长线性增长，而不是按 \(mn\) 的比例增长。
+  \item \textbf{行、列含义：}每行对应一个校验节点，每列对应一个变量节点；\(H_{ij}=1\) 表示二者在 Tanner 图中相邻。
+  \item \textbf{规则码的低行重、低列重：}若每列恰有 \(p\) 个 1、每行恰有 \(q\) 个 1，则 \(p\ll m\)、\(q\ll n\)，并由 1 的总数守恒得到
+  \[
+    mq=np.
+  \]
+  非规则 LDPC 码的行重和列重可以不同，但仍保持稀疏。
+  \item \textbf{维数与码率：}若 \(H\) 满行秩，则码长为 \(n\)、信息位数为 \(k=n-m\)、码率为 \(1-m/n\)；一般情况下 \(k\geq n-m\)。
+  \item \textbf{尽量避免短环：}常要求任两行或任两列共同为 1 的位置不超过 1，等价于 Tanner 图无 4 环、围长至少为 6。这有利于降低迭代译码中的消息相关性。
+  \item \textbf{形式不限于系统形：}LDPC 的 \(H\) 不必直接写成 \([A\mid I]\)，其稀疏结构便于置信传播等迭代译码。
+\end{enumerate}
+
+\question{3.}已知消息值 \(X_1=-\dfrac{51.5}{2048}\)，对其进行 13 折线 A 律非均匀量化编码，并计算量化值 \(X_{1q}\)。
+
+\textbf{解。}以 \(\Delta=1/2048\) 为一个归一化量化单位，则
+\[
+  X_1=-51.5\Delta.
+\]
+采用 8 位码字“极性码 + 段落码 + 段内码”，并采用常见的段内向下定界、区间中点重建规则。
+
+\textbf{（1）极性码。}样值为负，极性码为 \(0\)。
+
+\textbf{（2）段落码。}正侧前三个段为
+\[
+  [0,16),\quad[16,32),\quad[32,64)
+\]
+（单位均为 \(\Delta\)），段内量化间隔依次为 \(1,1,2\)。因为
+\[
+  32\leq51.5<64,
+\]
+所以样值落在第 3 段，段落码为 \(010\)，本段量化间隔为 \(2\Delta\)。
+
+\textbf{（3）段内码。}从段起点 \(32\Delta\) 起计算：
+\[
+  k=\left\lfloor\frac{51.5-32}{2}\right\rfloor
+   =\lfloor9.75\rfloor=9,
+\]
+故段内码为 \(9=(1001)_2\)。对应判决区间为
+\[
+  [32+9\times2,\;32+10\times2)\Delta=[50,52)\Delta,
+\]
+重建值取区间中点 \(51\Delta\)。恢复负号后
+\[
+  \boxed{X_{1q}=-51\Delta=-\frac{51}{2048}}.
+\]
+完整码字为
+\[
+  \boxed{0\;010\;1001=00101001},
+\]
+量化误差为
+\[
+  X_{1q}-X_1=\frac{0.5}{2048},
+  \qquad |X_{1q}-X_1|=\frac{0.5}{2048}\leq\frac{\Delta_{\text{段}}}{2}=\frac1{2048}.
+\]
+
+\clearpage
+\section{证明题}
+
+\question{1.}证明对称信道在满足行可交换和列可交换的前提下：
+\begin{enumerate}[label=（\arabic*）,leftmargin=3em,itemsep=0.25em]
+  \item \(\displaystyle C_1=\log M+\sum_{j=1}^{M}q_{j1}\log q_{j1}\)；
+  \item 达到信道容量的信源概率为 \(p(X_{1i})=1/N\)，\(i=1,2,\ldots,N\)。
+\end{enumerate}
+
+\textbf{符号约定。}输入有 \(N\) 个符号，输出有 \(M\) 个符号；\(q_{ji}=P(Y_1=j\mid X_1=i)\)。固定第 1 个输入所对应的条件分布为 \(q_{11},\ldots,q_{M1}\)（在不同教材的矩阵记法中可能表现为第一行或第一列）。行可交换使各输入对应的条件分布互为排列；列可交换使各输出对应的概率之和相同。
+
+\textbf{证明。}由行可交换性，每个输入符号对应的条件熵都相同：
+\[
+  H(Y_1\mid X_1=i)
+  =-\sum_{j=1}^{M}q_{j1}\log q_{j1}
+  =:H_{\mathrm r}.
+\]
+因此，对任意输入分布，
+\[
+  H(Y_1\mid X_1)=\sum_{i=1}^{N}p(X_{1i})H(Y_1\mid X_1=i)=H_{\mathrm r}.
+\]
+另一方面，输出只有 \(M\) 个符号，故 \(H(Y_1)\leq\log M\)。于是
+\begin{align*}
+  I(X_1;Y_1)
+  &=H(Y_1)-H(Y_1\mid X_1)\\
+  &\leq \log M-H_{\mathrm r}
+   =\log M+\sum_{j=1}^{M}q_{j1}\log q_{j1}.
+\end{align*}
+这就给出容量的上界。
+
+再取输入等概 \(p(X_{1i})=1/N\)。此时第 \(j\) 个输出的概率为
+\[
+  P(Y_1=j)=\frac1N\sum_{i=1}^{N}q_{ji}.
+\]
+各列可交换意味着 \(\sum_i q_{ji}\) 与 \(j\) 无关。所有输入、输出对的概率总和为 \(N\)，故每一列（按输出分组）的概率和均为 \(N/M\)，从而
+\[
+  P(Y_1=j)=\frac1N\cdot\frac NM=\frac1M,
+  \qquad H(Y_1)=\log M.
+\]
+上界达到，所以
+\[
+  \boxed{C_1=\log M+\sum_{j=1}^{M}q_{j1}\log q_{j1}},
+\]
+且达到容量的一个输入分布为
+\[
+  \boxed{p(X_{1i})=\frac1N,\quad i=1,\ldots,N}.
+\]
+
+\needspace{10\baselineskip}
+\question{2.}证明离散退化广播信道的纠错编码定理。
+
+\textbf{题目。}考虑离散无记忆退化广播信道
+\[
+  X_1\longrightarrow Y_{11}\longrightarrow Y_{21},
+\]
+即
+\[
+  p(y_{11},y_{21}\mid x_1)
+  =p(y_{11}\mid x_1)p(y_{21}\mid y_{11}),
+\]
+接收端 1 为强用户，接收端 2 为弱用户。取辅助随机变量 \(U_1\)，满足
+\[
+  U_1\longrightarrow X_1\longrightarrow(Y_{11},Y_{21}).
+\]
+对给定的联合输入分布，记
+\[
+  C_{21}=I(U_1;Y_{21}),\qquad
+  C_{1\mid u_1}=I(X_1;Y_{11}\mid U_1),\qquad
+  C_{11}=I(X_1;Y_{11}).
+\]
+若
+\[
+  \boxed{R_2<C_{21},\qquad R_1<C_{1\mid u_1},\qquad R_1+R_2<C_{11}},
+\]
+则对任意 \(\varepsilon>0\)，当码长 \(n\) 充分大时，存在 \((2^{nR_1},2^{nR_2},n)\) 码，使
+\[
+  P_e^{(n)}=\Pr\{\widehat W_1\neq W_1\ \text{或}\ \widehat W_2\neq W_2\}<\varepsilon.
+\]
+容量域再对所有允许的 \(p(u_1,x_1)\) 取并集即可。
+
+\textbf{证明：叠加随机码本。}消息 \(W_1,W_2\) 独立且分别均匀取值。弱用户信息 \(W_2\) 由云中心携带，强用户私有信息 \(W_1\) 由同一云中心内的卫星码字携带。
+\begin{enumerate}[label=\arabic*.,leftmargin=2em,itemsep=0.35em]
+  \item 按分布 \(p(u_1)\) 独立生成 \(2^{nR_2}\) 个云中心序列
+  \[
+    U_1^n(w_2),\qquad w_2\in\{1,\ldots,2^{nR_2}\}.
+  \]
+  \item 对每个 \(w_2\)，按 \(p(x_1\mid u_1)\) 条件独立生成 \(2^{nR_1}\) 个卫星序列
+  \[
+    X_1^n(w_1,w_2),\qquad w_1\in\{1,\ldots,2^{nR_1}\}.
+  \]
+  \item 发送消息 \((w_1,w_2)\) 时，信道输入为 \(X_1^n(w_1,w_2)\)。
+\end{enumerate}
+
+\textbf{弱用户译码。}接收端 2 寻找唯一的 \(\widehat w_2\)，使
+\[
+  (U_1^n(\widehat w_2),Y_{21}^n)
+\]
+属于联合典型集。由联合典型译码引理，错误候选约有 \(2^{nR_2}\) 个，每个错误候选与接收序列表现为联合典型的概率不超过
+\[
+  2^{-n(I(U_1;Y_{21})-\delta)}.
+\]
+再计入真实序列对非典型的概率，联合界给出
+\[
+  P_{e2}\leq \delta+
+  2^{nR_2}2^{-n(I(U_1;Y_{21})-\delta)}.
+\]
+当 \(R_2<I(U_1;Y_{21})-\delta\) 时，指数项趋于 0。因此 \(R_2<C_{21}\) 是弱用户可靠恢复云中心信息的条件。
+
+\textbf{强用户译码：同一云中心内出错。}强用户已知或同时估计云中心。若云中心估计正确而卫星消息出错，则错误候选约有 \(2^{nR_1}\) 个，每个候选的错误概率不超过
+\[
+  2^{-n(I(X_1;Y_{11}\mid U_1)-\delta)}.
+\]
+故这部分错误概率不超过
+\[
+  \delta+2^{nR_1}2^{-n(I(X_1;Y_{11}\mid U_1)-\delta)},
+\]
+当 \(R_1<C_{1\mid u_1}\) 时趋于 0。
+
+\textbf{强用户译码：云中心改变。}若采用联合典型译码，云中心改变时，两个消息候选总数最多为 \(2^{n(R_1+R_2)}\)。每个错误候选与 \(Y_{11}^n\) 联合典型的概率不超过
+\[
+  2^{-n(I(X_1;Y_{11})-\delta)},
+\]
+故该事件的概率不超过
+\[
+  \delta+2^{n(R_1+R_2)}2^{-n(I(X_1;Y_{11})-\delta)},
+\]
+当 \(R_1+R_2<C_{11}\) 时趋于 0。
+
+也可先让强用户译云中心，再译卫星。退化性给出
+\[
+  I(U_1;Y_{11})\geq I(U_1;Y_{21}),
+\]
+所以弱用户能够可靠恢复的云中心，强用户也能够恢复。并且由马尔可夫链 \(U_1\to X_1\to Y_{11}\)，
+\[
+  C_{11}=I(X_1;Y_{11})
+  =I(U_1;Y_{11})+I(X_1;Y_{11}\mid U_1),
+\]
+从而前两个严格码率条件可推出和速率条件；保留第三式则与直接联合译码的错误事件一一对应。
+
+最后，对“序列非典型、弱用户换云中心、强用户同云中心换卫星、强用户换云中心”等事件取并集。只要上述严格码率条件成立，随机码本和均匀消息上的平均错误概率便随 \(n\to\infty\) 趋于 0。故对任意 \(\varepsilon>0\)，充分大的 \(n\) 可使平均错误概率小于 \(\varepsilon\)；因而至少存在一个确定的码本满足 \(P_e^{(n)}<\varepsilon\)。这就是纠错编码定理的可达性证明。
+
+\clearpage
+\section{计算题}
+
+\question{1.}已知某三进制一阶马尔可夫信源，
+\[
+  P(X_1)=[0.4,0.4,0.2],\qquad
+  P(X_2\mid X_1)=
+  \begin{bmatrix}
+  0.8&0&0.2\\
+  0.2&0.8&0\\
+  0&0.4&0.6
+  \end{bmatrix}.
+\]
+（1）求 \(H(X_1X_2\cdots X_n)\) 和平均每个符号的熵 \(H_n\)；（2）求极限熵 \(H_\infty\)。
+
+\textbf{解。}先核验初始分布。记行向量 \(\pi=[0.4,0.4,0.2]\)，转移矩阵为 \(T\)，则
+\[
+  \pi T=
+  [0.4,0.4,0.2]=\pi.
+\]
+所以该链从初始时刻起就是平稳链。初始熵为
+\begin{align*}
+  H(X_1)
+  &=-2\times0.4\log0.4-0.2\log0.2\\
+  &=1.521928095\ \text{bit}.
+\end{align*}
+三个状态对应的下一符号条件熵分别为
+\begin{align*}
+  H(X_2\mid X_1=1)&=\hb{0.2}=0.721928095,\\
+  H(X_2\mid X_1=2)&=\hb{0.2}=0.721928095,\\
+  H(X_2\mid X_1=3)&=\hb{0.4}=0.970950594.
+\end{align*}
+因此
+\begin{align*}
+  H(X_2\mid X_1)
+  &=0.4(0.721928095)+0.4(0.721928095)
+    +0.2(0.970950594)\\
+  &=0.771732595\ \text{bit/符号}.
+\end{align*}
+
+\textbf{（1）序列熵和熵率。}由熵的链式法则和一阶马尔可夫性，
+\[
+  H(X_t\mid X_1^{t-1})=H(X_t\mid X_{t-1})
+  =H(X_2\mid X_1),\qquad t\geq2.
+\]
+所以
+\[
+  \boxed{H(X_1X_2\cdots X_n)
+  =1.521928095+(n-1)0.771732595\ \text{bit}}.
+\]
+若 \(H_n=\dfrac1nH(X_1X_2\cdots X_n)\)，则
+\[
+  \boxed{H_n=0.771732595+\frac{0.750195500}{n}
+  \ \text{bit/符号}}.
+\]
+
+\textbf{（2）极限熵。}
+\[
+  \boxed{H_\infty=\lim_{n\to\infty}H_n
+  =H(X_2\mid X_1)=0.771732595\ \text{bit/符号}}.
+\]
+它不等于初始单符号熵 \(1.521928095\)，因为后续符号受到马尔可夫相关性的约束。
+
+\question{2.}已知某二元输入对称信道的转移概率矩阵为
+\[
+  Q=P(Y\mid X)=
+  \begin{bmatrix}
+  \dfrac13&\dfrac13&\dfrac16&\dfrac16\\[4pt]
+  \dfrac16&\dfrac16&\dfrac13&\dfrac13
+  \end{bmatrix}.
+\]
+求：（1）噪声熵 \(H(Y\mid X)\)；（2）\(P(X)=[0.6,0.4]\) 时的平均互信息；（3）信道容量及达到容量的输入分布。
+
+\textbf{（1）噪声熵。}两行互为排列，所以无论输入为 0 还是 1，条件熵均为
+\begin{align*}
+  H(Y\mid X)
+  &=-2\times\frac13\log\frac13-2\times\frac16\log\frac16\\
+  &=\log3+\frac13
+   =\boxed{1.918295834\ \text{bit}}.
+\end{align*}
+
+\textbf{（2）给定输入分布时的互信息。}输出分布为
+\begin{align*}
+  P(Y)&=[0.6,0.4]Q\\
+  &=\left[\frac4{15},\frac4{15},\frac7{30},\frac7{30}\right].
+\end{align*}
+于是
+\begin{align*}
+  H(Y)
+  &=-2\times\frac4{15}\log\frac4{15}
+    -2\times\frac7{30}\log\frac7{30}\\
+  &=1.996791632\ \text{bit}.
+\end{align*}
+故
+\[
+  \boxed{I(X;Y)=H(Y)-H(Y\mid X)
+  =0.078495798\ \text{bit/次}}.
+\]
+
+\textbf{（3）信道容量。}本题有四个输出符号，故 \(H(Y)\leq\log4=2\)。输入等概 \([1/2,1/2]\) 时，由列和相等，
+\[
+  P(Y)=\frac12(\text{第一行}+\text{第二行})
+  =[0.25,0.25,0.25,0.25],
+\]
+输出熵达到最大值 2。因此
+\[
+  \boxed{C=2-\left(\log3+\frac13\right)
+  =\frac53-\log3
+  =0.081704166\ \text{bit/次}},
+\]
+达到容量的输入分布为
+\[
+  \boxed{P^*(X)=[0.5,0.5]}.
+\]
+对任意同型矩阵 \(Q\)，通用计算顺序都是：先算任一行熵；再由 \(pQ\) 求输出分布；最后利用“等概输入使输出等概”得到 \(C=\log4-H(\text{任一行})\)。
+
+\question{3.}已知二元信源 \(P(X_1)=[0.3,0.7]\)，汉明失真矩阵为
+\[
+  d(X_1,\widehat X_1)=
+  \begin{bmatrix}0&1\\1&0\end{bmatrix}.
+\]
+（1）求允许失真 \(D_1=0.1\) 时的一个试验信道 \(P_{D_1}(\widehat X_1\mid X_1)\)；（2）求 \(R(D_1)\) 及达到率失真函数的试验信道。
+
+\textbf{（1）一个可行试验信道。}最直接地取前向交叉概率均为 \(0.1\) 的二元对称信道：
+\[
+  \boxed{Q_D=P_D(\widehat X_1\mid X_1)=
+  \begin{bmatrix}0.9&0.1\\0.1&0.9\end{bmatrix}}.
+\]
+它满足
+\[
+  \E[d]=0.3\times0.1+0.7\times0.1=0.1=D_1,
+\]
+因此是允许失真的一个试验信道，但不保证互信息最小。
+
+\textbf{（2）最优试验信道与 \(R(D_1)\)。}令错误变量 \(E=X_1\xor\widehat X_1\)。汉明失真下 \(d(X_1,\widehat X_1)=E\)，故 \(\Pr(E=1)=\E[d]\leq D_1\)。对任意满足失真约束的试验信道，
+\begin{align*}
+  I(X_1;\widehat X_1)
+  &=H(X_1)-H(X_1\mid\widehat X_1)\\
+  &=H(X_1)-H(E\mid\widehat X_1)\\
+  &\geq H(X_1)-H(E)\\
+  &\geq H(X_1)-\hb{D_1}.
+\end{align*}
+最后一步用了 \(D_1=0.1<1/2\) 时二元熵单调增加。因此
+\[
+  R(D_1)\geq H(X_1)-\hb{D_1}.
+\]
+
+下面构造达到等号的信道。取\textbf{反向}信道为交叉概率 \(D_1\) 的对称信道：
+\[
+  P(X_1\mid\widehat X_1)=
+  \begin{bmatrix}0.9&0.1\\0.1&0.9\end{bmatrix},
+\]
+并设输出分布 \(P(\widehat X_1)=[q_0,q_1]\)。为了得到原信源分布，需满足
+\[
+  0.3=0.9q_0+0.1q_1=0.1+0.8q_0,
+\]
+所以
+\[
+  q_0=0.25,\qquad q_1=0.75.
+\]
+由贝叶斯公式 \(P(\widehat x\mid x)=P(x\mid\widehat x)P(\widehat x)/P(x)\)，前向信道为
+\begin{align*}
+  P(\widehat0\mid0)&=\frac{0.9\times0.25}{0.3}=\frac34,\\
+  P(\widehat1\mid0)&=\frac{0.1\times0.75}{0.3}=\frac14,\\
+  P(\widehat0\mid1)&=\frac{0.1\times0.25}{0.7}=\frac1{28},\\
+  P(\widehat1\mid1)&=\frac{0.9\times0.75}{0.7}=\frac{27}{28}.
+\end{align*}
+即达到最优的前向试验信道为
+\[
+  \boxed{P_{D_1}^*(\widehat X_1\mid X_1)=
+  \begin{bmatrix}
+  \dfrac34&\dfrac14\\[4pt]
+  \dfrac1{28}&\dfrac{27}{28}
+  \end{bmatrix}}.
+\]
+其平均失真确为
+\[
+  0.3\times\frac14+0.7\times\frac1{28}
+  =0.075+0.025=0.1.
+\]
+在此信道下，\(E\) 与 \(\widehat X_1\) 独立且 \(\Pr(E=1)=0.1\)，上述两个不等号均取等。因此
+\[
+  \boxed{R(0.1)=\hb{0.3}-\hb{0.1}
+  =0.881290899-0.468995594
+  =0.412295306\ \text{bit/符号}}.
+\]
+注意：第（1）问的前向对称信道只是可行示例；第（2）问的最优信道是\textbf{反向对称、前向非对称}，二者不应混淆。
+
+\question{4.}已知某高斯二址接入信道的平均噪声功率 \(N_1=0.05\)，两个信源的平均功率分别为 \(P_{11}=0.20\)、\(P_{21}=0.15\)。（1）求 \(h(Y_1\mid X_{11},X_{21})\)；（2）求分布式信道编码的码率区域，以及达到 \(C_{11,21}\)、\(C_{1\mid21}\)、\(C_{2\mid11}\) 的条件。
+
+\textbf{信道模型。}采用标准实高斯二址接入模型
+\[
+  Y_1=X_{11}+X_{21}+Z_1,
+\]
+其中 \(Z_1\sim\mathcal N(0,N_1)\)，与两个输入独立，且输入功率约束为 \(\E[X_{11}^2]\leq P_{11}\)、\(\E[X_{21}^2]\leq P_{21}\)。
+
+\textbf{（1）噪声差熵。}给定两个输入后，输出中只剩噪声：
+\[
+  h(Y_1\mid X_{11},X_{21})=h(Z_1)
+  =\frac12\log(2\pi eN_1).
+\]
+代入 \(N_1=0.05\)，得
+\[
+  \boxed{h(Y_1\mid X_{11},X_{21})
+  =\frac12\log(2\pi e\times0.05)
+  =-0.113868462\ \text{bit/次}}.
+\]
+差熵可以为负，这不与离散熵的非负性矛盾。
+
+\textbf{（2）容量码率区域。}独立高斯输入在满功率时使相应的输出差熵最大，码率区域为
+\begin{align*}
+  0\leq R_1&\leq C_{1\mid21}
+  =\frac12\log\!\left(1+\frac{P_{11}}{N_1}\right),\\
+  0\leq R_2&\leq C_{2\mid11}
+  =\frac12\log\!\left(1+\frac{P_{21}}{N_1}\right),\\
+  R_1+R_2&\leq C_{11,21}
+  =\frac12\log\!\left(1+\frac{P_{11}+P_{21}}{N_1}\right).
+\end{align*}
+代入数据：
+\[
+  \boxed{C_{1\mid21}=\frac12\log5=1.160964047},
+\]
+\[
+  \boxed{C_{2\mid11}=\frac12\log4=1},
+\]
+\[
+  \boxed{C_{11,21}=\frac12\log8=1.5}
+\]
+（单位均为 bit/信道使用）。所以码率区域也可写为
+\[
+  \boxed{0\leq R_1\leq1.160964047,\quad
+  0\leq R_2\leq1,\quad R_1+R_2\leq1.5.}
+\]
+
+\needspace{8\baselineskip}
+\textbf{达到各容量的条件。}
+\begin{enumerate}[label=\arabic*.,leftmargin=2em,itemsep=0.35em]
+  \item \(C_{1\mid21}\)：接收端已经知道或已正确译出 \(X_{21}\)，将其减去后，\(X_{11}\) 面对单用户高斯信道。取 \(X_{11}\sim\mathcal N(0,P_{11})\) 且满功率，即达到 \(C_{1\mid21}\)。
+  \item \(C_{2\mid11}\)：同理，已知或先译出 \(X_{11}\) 后，取 \(X_{21}\sim\mathcal N(0,P_{21})\) 且满功率，即达到 \(C_{2\mid11}\)。
+  \item \(C_{11,21}\)：两个输入独立、均取零均值高斯分布并满功率，采用联合译码或逐次干扰抵消，可使 \(R_1+R_2=C_{11,21}\)。
+\end{enumerate}
+两个常用的和速率边界顶点为
+\[
+  (R_1,R_2)=(C_{1\mid21},C_{11,21}-C_{1\mid21})
+  =(1.160964047,0.339035953),
+\]
+对应先译用户 2（把用户 1 当噪声），再减去用户 2 并译用户 1；以及
+\[
+  (R_1,R_2)=(C_{11,21}-C_{2\mid11},C_{2\mid11})
+  =(0.5,1),
+\]
+对应相反的译码顺序。两点之间可通过时分复用达到。
+
+\section{编码题}
+
+\question{1.}已知某七符号信源的概率为
+\[
+  P(X_1)=[0.3,0.2,0.15,0.15,0.1,0.05,0.05],
+\]
+依次对应符号 \(0,1,\ldots,6\)。对其进行二进制 Huffman 编码：（1）给出码表；（2）求编码效率；（3）对消息序列 0132014 编码。
+
+\textbf{（1）合并过程与码表。}每次合并当前概率最小的两个节点。一种合并顺序为
+\begin{align*}
+  0.05_5+0.05_6&\longrightarrow0.10_{56},\\
+  0.10_4+0.10_{56}&\longrightarrow0.20_{456},\\
+  0.15_2+0.15_3&\longrightarrow0.30_{23},\\
+  0.20_1+0.20_{456}&\longrightarrow0.40_{1456},\\
+  0.30_0+0.30_{23}&\longrightarrow0.60_{023},\\
+  0.60_{023}+0.40_{1456}&\longrightarrow1.00.
+\end{align*}
+按“较大概率分支赋 0，另一分支赋 1；同概率时依上述排列顺序赋码”回溯，得到下表。
+
+\begin{table}[H]
+\centering
+\caption{一种有效的二进制 Huffman 码表}
+\begin{tabularx}{0.85\linewidth}{>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X}
+\toprule
+信源符号 & 概率 & 码字 & 码长 & \(p_i l_i\)\\
+\midrule
+0&0.30&00&2&0.60\\
+1&0.20&10&2&0.40\\
+2&0.15&010&3&0.45\\
+3&0.15&011&3&0.45\\
+4&0.10&110&3&0.30\\
+5&0.05&1110&4&0.20\\
+6&0.05&1111&4&0.20\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Kraft 检验为
+\[
+  2\cdot2^{-2}+3\cdot2^{-3}+2\cdot2^{-4}=1,
+\]
+故该码是完整的前缀码。交换任一内部节点的 0、1 分支，或交换等概率节点，会得到不同但同样正确的码表。
+
+\textbf{（2）平均码长与编码效率。}
+\begin{align*}
+  \bar L
+  &=2(0.30+0.20)+3(0.15+0.15+0.10)+4(0.05+0.05)\\
+  &=2.6\ \text{二进制码元/信源符号}.
+\end{align*}
+信源熵为
+\begin{align*}
+  H(X_1)
+  &=-\Bigl(0.3\log0.3+0.2\log0.2+2\times0.15\log0.15\\
+  &\qquad+0.1\log0.1+2\times0.05\log0.05\Bigr)\\
+  &=2.570950594\ \text{bit/信源符号}.
+\end{align*}
+因此二进制编码效率为
+\[
+  \boxed{\eta=\frac{H(X_1)}{\bar L}
+  =\frac{2.570950594}{2.6}
+  =0.988827152\approx98.8827\%}.
+\]
+
+\textbf{（3）消息序列编码。}按上表逐符号替换：
+\[
+  0\;1\;3\;2\;0\;1\;4
+  \longrightarrow
+  00\;10\;011\;010\;00\;10\;110.
+\]
+所以连续码序列为
+\[
+  \boxed{00100110100010110},
+\]
+共 \(2+2+3+3+2+2+3=17\) 个二进制码元。若采用另一张等价 Huffman 码表，具体比特串可以不同，但平均码长和效率不变。
+
+\question{2.}已知某 \((7,4)\) Hamming 码的校验矩阵
+\[
+  H=
+  \begin{bmatrix}
+  0&1&0&1&0&1&1\\
+  0&1&1&1&1&0&0\\
+  1&1&0&0&1&1&0
+  \end{bmatrix}.
+\]
+（1）求生成矩阵 \(G\)；（2）对消息 \(x=[1\ 1\ 0\ 1]\) 编码；（3）收到 \(r=[1\ 1\ 1\ 1\ 0\ 1\ 0]\) 时，求伴随式 \(S\) 和错误图案 \(\widehat e\)。
+
+\textbf{约定与合法性检查。}采用行向量约定
+\[
+  c=xG,\qquad cH^T=0,\qquad S=rH^T.
+\]
+\(H\) 的七列恰好遍历全部七个非零三维二元向量，故它确实是 \((7,4)\) Hamming 码的校验矩阵，最小距离为 3，可纠正任意单个错误。其后三列并非单位矩阵，因此不能直接套用未置换的 \([A\mid I_3]\) 公式。
+
+\textbf{（1）生成矩阵。}取码字前四位为信息位，令 \(G=[I_4\mid P]\)，并把信息向量记为 \(x=(x_1,x_2,x_3,x_4)\)。由 \(cH^T=0\) 的三行可得
+\begin{align*}
+  c_2\xor c_4\xor c_6\xor c_7&=0,\\
+  c_2\xor c_3\xor c_4\xor c_5&=0,\\
+  c_1\xor c_2\xor c_5\xor c_6&=0.
+\end{align*}
+令 \((c_1,c_2,c_3,c_4)=(x_1,x_2,x_3,x_4)\)，解得
+\[
+  c_5=x_2\xor x_3\xor x_4,\qquad
+  c_6=x_1\xor x_3\xor x_4,\qquad
+  c_7=x_1\xor x_2\xor x_3.
+\]
+于是一种系统生成矩阵为
+\[
+  \boxed{G=
+  \begin{bmatrix}
+  1&0&0&0&0&1&1\\
+  0&1&0&0&1&0&1\\
+  0&0&1&0&1&1&1\\
+  0&0&0&1&1&1&0
+  \end{bmatrix}},
+\]
+可直接验证 \(GH^T=0_{4\times3}\)。生成矩阵并不唯一；左乘任意二元可逆矩阵 \(T\) 所得的 \(TG\) 都生成同一码空间，但消息到码字的映射会改变。
+
+\textbf{（2）消息 \(x=1101\) 的编码。}用 \(G\) 的第 1、2、4 行模二相加：
+\[
+  c=g_1\xor g_2\xor g_4=[1\ 1\ 0\ 1\ 0\ 0\ 0].
+\]
+因此
+\[
+  \boxed{C=c=1101000},\qquad cH^T=000.
+\]
+
+\textbf{（3）伴随式与单错图案。}逐行计算：
+\begin{align*}
+  S_1&=r_2\xor r_4\xor r_6\xor r_7
+       =1\xor1\xor1\xor0=1,\\
+  S_2&=r_2\xor r_3\xor r_4\xor r_5
+       =1\xor1\xor1\xor0=1,\\
+  S_3&=r_1\xor r_2\xor r_5\xor r_6
+       =1\xor1\xor0\xor1=1.
+\end{align*}
+所以
+\[
+  \boxed{S=rH^T=(111)}.
+\]
+列向量 \((111)^T\) 恰好是 \(H\) 的\textbf{第 2 列}，故相应的单错错误图案为
+\[
+  \boxed{\widehat e=(0100000)}.
+\]
+纠错后的码字为
+\[
+  \widehat c=r\xor\widehat e=(1011010),
+  \qquad \widehat cH^T=000,
+\]
+按上述系统 \(G\)，恢复的信息位为 \(\widehat x=1011\)。不能仅把伴随式 \(111\) 当作二进制数 7 而机械判为第 7 位错误；必须查它在当前 \(H\) 中对应的列。
+
+\end{document}

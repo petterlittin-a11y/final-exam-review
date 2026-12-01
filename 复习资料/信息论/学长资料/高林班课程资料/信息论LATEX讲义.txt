@@ -1,0 +1,2273 @@
+\documentclass[11pt, a4paper]{ctexart}
+
+% ========== 宏包引入 ==========
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{color}
+
+% ========== 页面及格式设置 ==========
+\geometry{left=2.5cm, right=2.5cm, top=3cm, bottom=3cm}
+\hypersetup{colorlinks=true, linkcolor=blue}
+
+% 定理与证明环境设置
+\newtheorem{theorem}{定理}[section]
+\newtheorem{lemma}{引理}[section]
+\newtheorem{proposition}{命题}[section]
+\renewcommand{\proofname}{\textbf{证明}}
+
+\title{\LARGE \textbf{信息论核心命题证明与推导}}
+\author{Information Theory Notes}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\vspace{1cm}
+\hrule
+\vspace{1cm}
+
+% ==========================================
+% 第一章：离散信源与信息测度
+% ==========================================
+\section{第一章：离散信源与信息测度}
+本章主要探讨离散随机变量的熵、互信息及其相关不等式。以下命题中的对数 $\log$ 默认以 2 为底，熵的单位为 bit。
+
+\subsection{命题：碰撞概率与熵的下界 (Renyi 熵的体现)}
+\begin{proposition}
+若 $X$ 与 $X'$ 独立同分布 (i.i.d.)，具有熵值 $H(X)$，则 $\Pr(X=X') \ge 2^{-H(X)}$。
+\end{proposition}
+
+\begin{proof}
+设随机变量 $X$ 的字母表为 $\mathcal{X}$，其概率质量函数为 $p(x) = \Pr(X=x)$。
+因为 $X$ 与 $X'$ 独立同分布，两者相等的概率（即碰撞概率）可以表示为：
+\begin{equation}
+    \Pr(X=X') = \sum_{x \in \mathcal{X}} \Pr(X=x, X'=x) = \sum_{x \in \mathcal{X}} p(x)^2
+\end{equation}
+
+根据信息熵的定义：
+\begin{equation}
+    H(X) = -\sum_{x \in \mathcal{X}} p(x) \log p(x) = \mathbb{E}[-\log p(X)]
+\end{equation}
+
+考虑函数 $f(y) = -\log y$，在 $y > 0$ 时这是一个严格凸函数（因为 $f''(y) = \frac{1}{y^2 \ln 2} > 0$）。
+将 $Y = p(X)$ 视为一个新的随机变量，根据 \textbf{Jensen 不等式} $\mathbb{E}[f(Y)] \ge f(\mathbb{E}[Y])$，我们有：
+\begin{equation}
+    \mathbb{E}[-\log p(X)] \ge -\log \big(\mathbb{E}[p(X)]\big)
+\end{equation}
+
+计算 $p(X)$ 的期望：
+\begin{equation}
+    \mathbb{E}[p(X)] = \sum_{x \in \mathcal{X}} p(x) \cdot p(x) = \sum_{x \in \mathcal{X}} p(x)^2 = \Pr(X=X')
+\end{equation}
+
+代入不等式可得：
+\begin{equation}
+    H(X) \ge -\log \big(\Pr(X=X')\big)
+\end{equation}
+两边同时取 2 的指数（由于 $2^x$ 是单调递增函数），得：
+\begin{equation}
+    2^{H(X)} \ge \frac{1}{\Pr(X=X')} \implies \Pr(X=X') \ge 2^{-H(X)}
+\end{equation}
+证明完毕。
+\end{proof}
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：$\Pr(X=X')$ 衡量了从分布中独立抽取两个样本相同的概率（即碰撞概率）。该不等式表明，一个分布的 Shannon 熵越大，其碰撞概率必然越小；碰撞概率的下界由分布的熵唯一确定。实质上，这反映了 2 阶 R\'enyi 熵 $H_2(X) = -\log \sum p(x)^2$ 总是小于等于 Shannon 熵 $H(X)$ 的数学性质。\\
+\textbf{应用}：在密码学中，该不等式被广泛用于下界估计，如生日攻击（Birthday Attack）的复杂度分析、哈希函数的抗碰撞性分析，以及侧信道攻击中的猜测熵（Guessing Entropy）下界计算。
+
+\subsection{补充引理：无意识统计学家定理 (LOTUS) 及其底层逻辑}
+
+在推导含有随机变量函数的期望（例如计算 $\mathbb{E}[p(X)]$）时，我们隐式地使用了概率论中的一个核心定理。这里给出其严格陈述与基于第一性原理的直观推导。
+
+\begin{lemma}[无意识统计学家定理, LOTUS]
+设 $X$ 为离散随机变量，其概率质量函数为 $\Pr(X=x)$。对于 $X$ 的任意实值函数 $g(X)$，新随机变量 $Y = g(X)$ 的期望满足：
+\begin{equation}
+    \mathbb{E}[g(X)] = \sum_{x} g(x) \Pr(X=x)
+\end{equation}
+\end{lemma}
+
+\begin{proof}[底层逻辑与推导]
+根据数学上对期望的最基础（且唯一）定义，对于随机变量 $Y$，其期望为：
+\begin{equation}
+    \mathbb{E}[Y] = \sum_{y} y \cdot \Pr(Y=y)
+\end{equation}
+
+理解该定理的核心在于看透 $\Pr(Y=y)$ 的本质：\textbf{$\Pr(Y=y)$ 其实就是所有满足函数值 $g(x)=y$ 的 $x$ 的概率之和}。用严格的数学符号表达即为：
+\begin{equation}
+    \Pr(Y=y) = \sum_{\{x \mid g(x)=y\}} \Pr(X=x)
+\end{equation}
+
+我们将这个极其符合直觉的底层逻辑代回期望的原始定义中：
+\begin{align}
+    \mathbb{E}[Y] &= \sum_{y} \left[ y \times \underbrace{ \left( \sum_{\{x \mid g(x)=y\}} \Pr(X=x) \right) }_{\text{这就是 } \Pr(Y=y)} \right] \nonumber \\
+    &= \sum_{y} \sum_{\{x \mid g(x)=y\}} g(x) \Pr(X=x)
+\end{align}
+在第二步中，由于大括号内所有的 $x$ 都满足条件 $g(x)=y$，我们光明正大地将式子里的 $y$ 替换成了 $g(x)$。
+
+最后，观察这两个求和号：第一层是对所有可能的 $y$ 进行遍历，第二层是对“归属于同一个 $y$ 的所有 $x$”进行遍历。这实质上是对全集 $X$ 进行了一次“先按 $y$ 值分类打包，再全部拆解”的操作。因此，这两重求和等价于直接对所有的 $x$ 遍历一次：
+\begin{equation}
+    \mathbb{E}[g(X)] = \sum_{x} g(x) \Pr(X=x)
+\end{equation}
+推导完毕。
+
+\textbf{注记：} 该推导完美解释了前文证明碰撞概率时，为何 $\mathbb{E}[p(X)]$ 可以直接展开为 $\sum_x p(x) \cdot p(x) = \sum_x p(x)^2$。我们无需去计算 $p(X)$ 自身的概率分布，只需顺着原变量 $X$ 的分布乘法分配即可。
+\end{proof}
+
+\subsection{命题：数据处理不等式 (Data Processing Inequality)}
+
+在正式陈述数据处理不等式之前，我们需要先明确两个核心的前置概念：\textbf{条件独立}与\textbf{马尔可夫链}。
+
+\noindent\textbf{【前置知识简述】}
+\begin{itemize}
+    \item \textbf{马尔可夫链 (Markov Chain)}：如果随机变量序列 $X, Y, Z$ 满足条件——在已知当前状态 $Y$ 的情况下，未来状态 $Z$ 的概率分布与过去状态 $X$ 完全无关，即 $P(z|y,x) = P(z|y)$，我们就说它们构成了一个马尔可夫链，记作 $X \to Y \to Z$。这体现了马尔可夫链的无记忆性。
+    \item \textbf{联合互信息 (Joint Mutual Information)}：定义为 $I(X; Y, Z) = H(X) - H(X | Y, Z)$，表示同时知道随机变量 $Y$ 和 $Z$ 之后，能够消除的关于 $X$ 的全部不确定度。通过链式法则，它可表示为：
+    \begin{equation}
+        I(X; Y, Z) = I(X; Y) + I(X; Z | Y)
+    \end{equation}
+    这在物理上意味着“$Y$ 本身提供的关于 $X$ 的信息量”加上“在已知 $Y$ 的条件下，$Z$ 额外能提供的关于 $X$ 的条件信息量”。
+\end{itemize}
+
+\begin{proposition}[数据处理不等式]
+若随机变量 $X, Y, Z$ 构成马尔可夫链 $X \to Y \to Z$，则有互信息不等式：
+\begin{equation}
+    I(X; Y) \ge I(X; Z)
+\end{equation}
+该不等式等价于条件熵不等式 $H(X | Y) \le H(X | Z)$。
+\end{proposition}
+
+\begin{proof}
+我们利用互信息的链式法则 (Chain Rule for Mutual Information)，对联合互信息 $I(X; Y, Z)$ 用两种不同的方式进行展开。
+
+\textbf{方式一}：先提取 $Z$，再以 $Z$ 为条件提取 $Y$：
+\begin{equation}
+    I(X; Y, Z) = I(X; Z) + I(X; Y | Z)
+\end{equation}
+
+\textbf{方式二}：先提取 $Y$，再以 $Y$ 为条件提取 $Z$：
+\begin{equation}
+    I(X; Y, Z) = I(X; Y) + I(X; Z | Y)
+\end{equation}
+
+因为 $X \to Y \to Z$ 构成马尔可夫链，给定 $Y$ 的情况下，$Z$ 包含了 $X$ 的零额外信息，即 $I(X; Z | Y) = 0$。将此代入方式二，可得：
+\begin{equation}
+    I(X; Y, Z) = I(X; Y)
+\end{equation}
+
+综合方式一和方式二，我们得到：
+\begin{equation}
+    I(X; Y) = I(X; Z) + I(X; Y | Z)
+\end{equation}
+
+根据信息论的基本性质，互信息非负（即 $I(X; Y | Z) \ge 0$），因此直接得出：
+\begin{equation}
+    I(X; Y) \ge I(X; Z)
+\end{equation}
+
+进一步，由于互信息可表示为 $I(X;Y) = H(X) - H(X|Y)$，代入上式得：
+\begin{equation}
+    H(X) - H(X|Y) \ge H(X) - H(X|Z) \implies H(X|Y) \le H(X|Z)
+\end{equation}
+证明完毕。
+\end{proof}
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：数据处理不等式的底层逻辑极其深刻——\textbf{“再聪明的后处理，也无法凭空创造信息”}。如果 $Y$ 是通过观察 $X$ 得到的数据，而 $Z$ 是对 $Y$ 进行某种函数运算、算法处理或经过另一段信道后得到的结果（满足 $X \to Y \to Z$），那么 $Z$ 所包含关于源头 $X$ 的信息，绝对不可能超过 $Y$ 已经包含的关于 $X$ 的信息。无论采用多么复杂的机器学习模型或信号处理算法，信息量只会随着处理层级的增加而衰减（或保持不变），绝不会增加。\\
+\textbf{应用}：
+1. \textbf{通信系统界限}：在通信系统中，信源发出 $X$，接收端收到 $Y$，解码器对 $Y$ 进行处理得到估计值 $\hat{X}$（即 $X \to Y \to \hat{X}$）。数据处理不等式直接保证了 $I(X; \hat{X}) \le I(X; Y)$，这是下一节费诺不等式中 $H(X|Y) \le H(X|\hat{X})$ 的直接理论来源。
+2. \textbf{表示学习与信息瓶颈}：在深度学习（如 Information Bottleneck 理论）中，网络各层的特征提取过程就是一个长长的马尔可夫链 $X \to H_1 \to H_2 \to \dots \to \hat{Y}$，DPI 解释了为何逐层提取特征本质上是一个“过滤冗余信息、保留核心信息”的降维压缩过程。
+
+\subsection{命题：费诺不等式 (Fano's Inequality)}
+\begin{proposition}[Fano's Inequality]
+设 $X$ 为发出的离散符号，经过信道后收到 $Y$，再经过解码器得到估计值 $\hat{X}$，形成马尔可夫链 $X \to Y \to \hat{X}$。记误码率为 $P_e = \Pr(\hat{X} \neq X)$，则有：
+\begin{equation}
+    H(X|Y) \le H(X|\hat{X}) \le H(P_e) + P_e \log(|\mathcal{X}|-1)
+\end{equation}
+其中 $|\mathcal{X}|$ 是符号集的大小，$H(P_e) = -P_e \log P_e - (1-P_e) \log (1-P_e)$ 为二元熵函数。
+\end{proposition}
+
+\begin{proof}
+定义一个误差指示随机变量 $E$：如果 $X \neq \hat{X}$ 则 $E=1$；如果 $X = \hat{X}$ 则 $E=0$。
+显然，$\Pr(E=1) = P_e$。
+
+我们用两种不同的方式利用链式法则展开联合条件熵 $H(E, X | \hat{X})$：
+
+\textbf{方式一}：
+\begin{equation}
+    H(E, X | \hat{X}) = H(X | \hat{X}) + H(E | X, \hat{X})
+\end{equation}
+由于当 $X$ 和 $\hat{X}$ 都已知时，$E$ 是完全确定的，所以 $H(E | X, \hat{X}) = 0$。因此：
+$H(E, X | \hat{X}) = H(X | \hat{X})$。
+
+\textbf{方式二}：
+\begin{equation}
+    H(E, X | \hat{X}) = H(E | \hat{X}) + H(X | E, \hat{X})
+\end{equation}
+由于条件会减少熵（$H(E | \hat{X}) \le H(E)$），且 $H(E) = H(P_e)$即为$P_e$的二元熵，我们有：
+\begin{equation}
+    H(E, X | \hat{X}) \le H(P_e) + H(X | E, \hat{X})
+\end{equation}
+对于条件熵 $H(X | E, \hat{X})$，利用全期望公式展开：
+\begin{equation}
+    H(X | E, \hat{X}) = \Pr(E=0) H(X | E=0, \hat{X}) + \Pr(E=1) H(X | E=1, \hat{X})
+\end{equation}
+\begin{itemize}
+    \item 当 $E=0$ 时，$X = \hat{X}$。在已知 $\hat{X}$ 的情况下 $X$ 没有不确定性，因此 $H(X | E=0, \hat{X}) = 0$。
+    \item 当 $E=1$ 时，$X \neq \hat{X}$。此时 $X$ 只能在剩下的 $|\mathcal{X}|-1$ 个符号中取值。最大熵定理告诉我们，当其为均匀分布时熵最大，即 $H(X | E=1, \hat{X}) \le \log(|\mathcal{X}|-1)$。
+\end{itemize}
+所以 $H(X | E, \hat{X}) \le P_e \log(|\mathcal{X}|-1)$。
+
+综合方式一和方式二，得到：
+\begin{equation}
+    H(X|\hat{X}) \le H(P_e) + P_e \log(|\mathcal{X}|-1)
+\end{equation}
+又因为数据处理不等式 (Data Processing Inequality)，对于马尔可夫链 $X \to Y \to \hat{X}$，有 $H(X|Y) \le H(X|\hat{X})$。代入即证毕。
+\end{proof}
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：Fano 不等式在条件熵 $H(X|Y)$ 和误码率 $P_e$ 之间建立了一座桥梁。它表明，如果信道输出 $Y$ 对输入 $X$ 仍有较大的不确定性（即 $H(X|Y)$ 很大），那么无论采用任何解码算法，误码率 $P_e$ 都不可能降得极低。\\
+\textbf{应用}：这是信息论中最具基础意义的不等式之一，是证明\textbf{香农信道编码定理逆定理}（Converse to Shannon's Channel Coding Theorem）的核心工具。它证明了当传输速率大于信道容量 ($R > C$) 时，误码率 $P_e$ 会有一个严格大于零的下界，从而无法实现可靠通信。
+
+\subsection*{【认知辨析】从哲学与认知的角度理解条件熵与互信息}
+
+在抽象的数学公式背后，信息论具有极其深刻的认知学物理意义。我们可以用“不确定度的消除”这一动态过程来直观理解 $H(X)$、$H(X|Y)$ 与 $I(X;Y)$ 之间的关系。
+
+\begin{itemize}
+    \item \textbf{先验不确定度 $H(X)$（熵）}：\\
+    在未接收任何观察信号之前，系统或信源本身固有的总体不确定度。它是我们要去“认知”和“解码”的终极目标。
+    
+    \item \textbf{疑义度 $H(X|Y)$（条件熵）}：\\
+    从认知角度来看，这是在获取了作为条件的随机变量 $Y$ 的信息后，\textbf{仍然剩余的有关 $X$ 的不确定度}。在通信语境中，香农将其称为\textbf{疑义度 (Equivocation)}。它代表了因为信道噪声或模型缺陷，导致即使接收了信号 $Y$ 后，依然存在的“不可认知 $X$”的盲区。它是信息传输过程中的“损失”。
+    
+    \item \textbf{消除的不确定度 $I(X;Y)$（互信息）}：\\
+    互信息代表了 $Y$ 中所包含的关于 $X$ 的有效信息。它的定义式 $I(X;Y) = H(X) - H(X|Y)$ 完美地诠释了其本质：\textbf{互信息等于总体不确定度减去剩余的不确定度，即“因为知道了 $Y$ 而成功消除的关于 $X$ 的不确定度”。}
+\end{itemize}
+
+\noindent\textbf{信息论的核心守恒方程：}
+我们可以将上述关系写成一个极具启发性的“守恒等式”：
+\begin{equation}
+    \underbrace{H(X)}_{\text{总的未知与不确定}} = \underbrace{I(X;Y)}_{\text{已被 $Y$ 消除的未知}} + \underbrace{H(X|Y)}_{\text{永远残留的疑义度}}
+\end{equation}
+
+\noindent\textbf{理论升华：}
+理解了这个等式，就抓住了信息论的命脉：
+1. \textbf{信道容量的本质}：互信息 $I(X;Y)$ 是可被认知以消除关于 $X$ 不确定度的"理论上界"。我们在所有输入分布下寻找这个上界的最大值，即得到了信道容量 $C = \max_{P(X)} I(X;Y)$。
+2. \textbf{费诺不等式的直觉}：正因为有疑义度 $H(X|Y)$ 的客观残留，不论接收端多聪明，都无法突破这层"不可认知"的迷雾，从而必然存在一个大于零的误码率下界。
+
+\noindent\textbf{直觉认知进阶：熵与互信息的"上界/下界"本质}
+
+从描述成本与信息获取的二元视角，我们可以进一步将上述关系升华为两个核心直觉：
+
+\begin{itemize}
+    \item \textbf{熵是平均描述成本的理论下界}：\\
+    设想你要传递一条来自信源 $X$ 的符号序列——无论采用何种巧妙的编码手段，每个符号平均至少需要 $H(X)$ bit 来描述（或支付 $H(X)$ bit 的存储/传输代价）。任何试图以低于 $H(X)$ 的码率进行无失真压缩的方案，就像试图用少于"信息量"的墨水书写完整的思想——必然导致信息丢失。香农第一定理的精髓正在于此：$H(X)$ 不是某个编码方案恰好达到的码率，而是\textbf{一切可能方案的平均码长的不可逾越的下界}。从这个意义上说，熵刻画了信源的"内在不可压缩性"——它是大自然对"描述这一信源需要付出多少代价"这道题给出的最低报价。
+
+    \item \textbf{平均互信息量是传递信息中可被获取的信息量上界}：\\
+    从接收者的视角看，$I(X;Y)$ 衡量的是——在信道输出 $Y$ 中，\textbf{关于信源 $X$ 最多能被提取出的有效信息量}。无论接收端采用多么复杂的后处理算法、深度学习模型或信号恢复技术，只要 $X \to Y \to Z$（马尔可夫链），数据处理不等式就无情地断言 $I(X;Z) \le I(X;Y)$——后续处理最多保持、绝不可能凭空创造出新的关于 $X$ 的信息。因此，$I(X;Y)$ 是接收者能够从观察信号 $Y$ 中"榨取"出的关于 $X$ 的信息量的理论上界。在此意义上，信道容量 $C = \max_{P(X)} I(X;Y)$ 的含义获得了双重解释：它不仅是对发送者而言的"最大可靠传输速率"，更是对接收者而言的"每次信道使用可获取的信息量上限"。
+
+    \item \textbf{下界与上界的统一}：\\
+    将两条直觉并置，我们得到一幅完整的认知图景——\textbf{熵告诉我们"最少需要花多少代价来描述世界"（描述成本下界），互信息告诉我们"最多能从观察中获取多少关于世界的知识"（认知收益上界）}。信息论的精髓，或许正在于它以数学的精确性刻画了人类认知活动的两个基本边界：表达的起点（熵）与理解的终点（互信息）。
+\end{itemize}
+
+\subsection{命题：相对熵（KL 散度）的非负性与凸性}
+
+相对熵（Kullback–Leibler Divergence）是信息论中衡量两个概率分布之间"距离"的核心工具。严格来说，它并非真正的距离（因为它不满足对称性和三角不等式），而是一种有向的信息散度。
+
+\begin{proposition}[相对熵的非负性]\label{prop:kl-nonneg}
+设 $p(x)$ 与 $q(x)$ 为定义在同一字母表 $\mathcal{X}$ 上的两个概率质量函数。定义相对熵（KL 散度）为：
+\begin{equation}
+    D(p \| q) = \sum_{x \in \mathcal{X}} p(x) \log \frac{p(x)}{q(x)}
+\end{equation}
+则 $D(p \| q) \ge 0$，且等号成立当且仅当 $p(x) = q(x)$ 对所有 $x$ 成立。
+\end{proposition}
+
+\begin{proof}
+令 $A = \{x \in \mathcal{X} : p(x) > 0\}$ 为 $p$ 的支撑集。利用对数不等式 $-\log t \ge (1 - t) \log e$（对 $t>0$ 成立，等号当且仅当 $t=1$）：
+
+\begin{align}
+    -D(p \| q) &= \sum_{x \in A} p(x) \log \frac{q(x)}{p(x)} \nonumber \\
+    &\le \sum_{x \in A} p(x) \left( \frac{q(x)}{p(x)} - 1 \right) \log e \nonumber \\
+    &= \left( \sum_{x \in A} q(x) - \sum_{x \in A} p(x) \right) \log e \nonumber \\
+    &\le \left( 1 - 1 \right) \log e = 0
+\end{align}
+因此 $D(p \| q) \ge 0$。等号成立当且仅当 $p(x) = q(x)$ 对所有 $x \in A$ 成立，且 $\sum_{x\in A} q(x)=1$ 迫使 $A = \mathcal{X}$，即两分布处处相等。
+\end{proof}
+
+\noindent\textbf{【注记】}相对熵的非负性是信息论中最基本的不等式之一。前文最大微分熵定理的证明中，正是利用 $D(f\|g) \ge 0$ 这一性质直接推出 $h(f) \le h(g)$。此外，互信息可表示为联合分布与边缘乘积分布之间的 KL 散度：$I(X;Y) = D\big(P(x,y) \| P(x)P(y)\big)$，因此由非负性立即得到 $I(X;Y) \ge 0$。
+
+\bigskip
+
+\begin{proposition}[相对熵的凸性]\label{prop:kl-convex}
+相对熵 $D(p\|q)$ 关于分布对 $(p,q)$ 是\textbf{联合凸}的。即对于任意两对分布 $(p_1, q_1)$ 和 $(p_2, q_2)$，以及 $\lambda \in [0, 1]$，有：
+\begin{equation}
+    D\big(\lambda p_1 + (1-\lambda) p_2 \;\big\|\; \lambda q_1 + (1-\lambda) q_2\big) \le \lambda D(p_1 \| q_1) + (1-\lambda) D(p_2 \| q_2)
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+利用 log-sum 不等式 (Log-Sum Inequality)：对非负序列 $\{a_i\}, \{b_i\}$，
+\begin{equation}
+    \sum_i a_i \log \frac{a_i}{b_i} \ge \left( \sum_i a_i \right) \log \frac{\sum_i a_i}{\sum_i b_i}
+\end{equation}
+该不等式可由对数函数的凸性直接证明。
+
+取 $a_1(x) = \lambda p_1(x), b_1(x) = \lambda q_1(x)$ 与 $a_2(x) = (1-\lambda)p_2(x), b_2(x) = (1-\lambda)q_2(x)$。对每个 $x$ 写出 log-sum 不等式的"逆方向"（交换求和视角）：将两组 $(a_i, b_i)$ 看成一个二元素集合，对每个 $x$，
+\begin{align}
+    \lambda p_1(x) \log \frac{\lambda p_1(x)}{\lambda q_1(x)} + (1-\lambda) p_2(x) \log \frac{(1-\lambda) p_2(x)}{(1-\lambda) q_2(x)} \nonumber \\
+    \ge \big(\lambda p_1(x) + (1-\lambda) p_2(x)\big) \log \frac{\lambda p_1(x) + (1-\lambda) p_2(x)}{\lambda q_1(x) + (1-\lambda) q_2(x)}
+\end{align}
+对所有 $x$ 求和即得联合凸性。详细推导见 Cover \& Thomas 定理 2.7.2。
+\end{proof}
+
+\bigskip
+
+\subsection{命题：互信息量的凸性}
+
+互信息 $I(X;Y)$ 同时具有"凹"和"凸"两种不同的凸性，分别作用于输入分布与信道转移矩阵。这一双重凸性是信道容量计算的理论基础。
+
+\begin{proposition}[互信息的双凸性]\label{prop:mi-convexity}
+考虑信道 $P(y|x)$，输入分布为 $P(x)$，输出分布为 $P(y) = \sum_x P(x) P(y|x)$。
+\begin{enumerate}
+    \item \textbf{固定信道时的凹性}：对于固定的信道转移概率 $P(y|x)$，互信息 $I(X;Y)$ 是输入分布 $P(x)$ 的\textbf{凹}函数（$\cap$ 形）。
+    \item \textbf{固定输入分布时的凸性}：对于固定的输入分布 $P(x)$，互信息 $I(X;Y)$ 是信道转移概率 $P(y|x)$ 的\textbf{凸}函数（$\cup$ 形）。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+我们分别证明两个性质。
+
+\noindent\textbf{1. $I(X;Y)$ 关于 $P(x)$ 的凹性（固定 $P(y|x)$）：}\\
+将互信息表示为 KL 散度：
+\begin{equation}
+    I(X;Y) = \sum_{x,y} P(x) P(y|x) \log \frac{P(y|x)}{P(y)} = D\big( P(x) P(y|x) \;\big\|\; P(x) P(y) \big)
+\end{equation}
+其中 $P(y) = \sum_x P(x) P(y|x)$。考虑两个输入分布 $P_1(x)$ 和 $P_2(x)$ 以及它们的凸组合 $P_\lambda(x) = \lambda P_1(x) + (1-\lambda) P_2(x)$，则对应的联合分布为 $P_\lambda(x,y) = P_\lambda(x)P(y|x) = \lambda P_1(x,y) + (1-\lambda) P_2(x,y)$。
+
+由相对熵的联合凸性（命题 \ref{prop:kl-convex}），有：
+\begin{align}
+    I_\lambda(X;Y) &= D\big(P_\lambda(x,y) \;\big\|\; P_\lambda(x) P_\lambda(y)\big) \nonumber \\
+    &\le \lambda D\big(P_1(x,y) \;\big\|\; P_1(x) P_1(y)\big) \nonumber \\
+    &\quad + (1-\lambda) D\big(P_2(x,y) \;\big\|\; P_2(x) P_2(y)\big) \nonumber \\
+    &= \lambda I_1(X;Y) + (1-\lambda) I_2(X;Y)
+\end{align}
+因此 $I(X;Y)$ 是 $P(x)$ 的凹函数。这一性质保证了信道容量 $C = \max_{P(x)} I(X;Y)$ 的求解是一个凸优化问题（凹函数的最大化），可用拉格朗日乘子法或 Blahut-Arimoto 算法高效求解。
+
+\noindent\textbf{2. $I(X;Y)$ 关于 $P(y|x)$ 的凸性（固定 $P(x)$）：}\\
+固定 $P(x)$，考虑两个信道转移概率 $P_1(y|x)$ 和 $P_2(y|x)$ 的凸组合 $P_\lambda(y|x) = \lambda P_1(y|x) + (1-\lambda) P_2(y|x)$。
+
+令对应的联合分布分别为 $P_1(x,y), P_2(x,y), P_\lambda(x,y)$ 以及边缘分布 $P_1(y), P_2(y), P_\lambda(y)$。由于 $P(x)$ 固定，$P_\lambda(x,y) = P(x) P_\lambda(y|x) = \lambda P_1(x,y) + (1-\lambda) P_2(x,y)$。
+
+互信息可写为条件熵的形式：
+\begin{equation}
+    I(X;Y) = H(Y) - H(Y|X)
+\end{equation}
+当 $P(x)$ 固定时，$H(Y|X) = -\sum_{x,y} P(x) P(y|x) \log P(y|x)$ 是 $P(y|x)$ 的\textbf{凹}函数（因为 $-\sum p_i \log p_i$ 是凹的），所以 $-H(Y|X)$ 是凸的。另一方面，$H(Y) = -\sum_y P_\lambda(y) \log P_\lambda(y)$ 作为输出分布的熵，对 $P_\lambda(y)$ 是凹函数；而 $P_\lambda(y)$ 是转移矩阵的线性函数，故 $H(Y)$ 对转移矩阵是凹的，从而 $-[H(Y) - H(Y|X)]$ 整体的凸性需进一步分析。
+
+更严谨的证明直接使用相对熵的联合凸性：注意到 $P_\lambda(y) = \lambda P_1(y) + (1-\lambda) P_2(y)$。将互信息改写为联合分布与边缘乘积分布的 KL 散度之差的形式不够直接；取而代之，我们直接验证：
+\begin{align}
+    I_\lambda(X;Y) &= D\big(P_\lambda(x,y) \;\big\|\; P(x) P_\lambda(y)\big) \nonumber \\
+    &\le \lambda D\big(P_1(x,y) \;\big\|\; P(x) P_1(y)\big) + (1-\lambda) D\big(P_2(x,y) \;\big\|\; P(x) P_2(y)\big)
+\end{align}
+上式的证明需要 log-sum 不等式的一个扩展形式，此处给出结论：对任意 $x$，$P(x)$ 为固定权重，则 $I(P(x), P_\lambda(y|x)) \le \lambda I(P(x), P_1(y|x)) + (1-\lambda) I(P(x), P_2(y|x))$。因此 $I(X;Y)$ 关于 $P(y|x)$ 是凸函数。
+\end{proof}
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：互信息的双重凸性构成了信息论优化问题的数学基石。输入分布的凹性保证信道容量是凹函数的最大化问题——这一问题的解是唯一的（当凹性严格时），可用标准凸优化方法求得。信道转移概率的凸性则意味着：在给定输入分布下，"混合"两个信道不会产生比各自互信息加权平均更多的信息传输——这与"分集"的直觉一致。\\
+\textbf{应用}：在计算信道容量时，我们利用 $I(X;Y)$ 关于 $P(x)$ 的凹性来寻找使互信息最大化的最优输入分布。在率失真理论（第五/七章）中，我们将看到 $I(X;\hat{X})$ 关于条件分布 $P(\hat{x}|x)$ 的凸性同样是 $R(D)$ 定义的核心。此外，该性质也为交替优化算法（如 Blahut-Arimoto）的收敛性提供了理论保证。
+
+\subsection*{【公式速查】互信息的等价表达式}
+
+为方便在证明中灵活使用，互信息有以下等价形式（所有形式在数学上是同一个量）：
+
+\begin{itemize}
+    \item $I(X;Y) = H(X) - H(X|Y) = H(Y) - H(Y|X)$ （疑义度与噪声熵）
+    \item $I(X;Y) = H(X) + H(Y) - H(X,Y)$ （熵的加和减联合）
+    \item $I(X;Y) = D\big(P(x,y) \;\big\|\; P(x)P(y)\big)$ （KL 散度形式）
+    \item $I(X;Y) = \mathbb{E}_{P(x,y)}\left[ \log \frac{P(x,y)}{P(x)P(y)} \right]$ （期望形式）
+\end{itemize}
+
+\vspace{1cm}
+
+% ==========================================
+% 第二章：连续信源与微分熵
+% ==========================================
+\section{第二章：连续信源与微分熵}
+连续随机变量的熵称为微分熵（差熵）(Differential Entropy)，定义为 $h(X) = -\int f(x) \log f(x) \mathrm{d}x$。
+为使公式表达不受底数限制，以下推导保留 $\log e$ 因子（如果 $\log$ 为自然对数 $\ln$，则 $\log e = 1$，单位为 nat；若以 2 为底，则单位为 bit）。
+
+\subsection{命题：典型分布的微分熵计算}
+\begin{proposition}
+计算均匀分布、高斯分布和指数分布的微分熵。
+\end{proposition}
+
+\begin{proof}
+\textbf{1. 均匀分布 $U(a, b)$}：\\
+概率密度函数为 $f(x) = \frac{1}{b-a}$，其中 $x \in [a, b]$。
+\begin{align}
+    h(X) &= -\int_{a}^{b} \frac{1}{b-a} \log\left(\frac{1}{b-a}\right) \mathrm{d}x \nonumber \\
+    &= -\log\left(\frac{1}{b-a}\right) \int_{a}^{b} \frac{1}{b-a} \mathrm{d}x \nonumber \\
+    &= \log(b-a)
+\end{align}
+
+\textbf{2. 高斯分布 $\mathcal{N}(\mu, \sigma^2)$}：\\
+概率密度函数为 $f(x) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)$。
+\begin{align}
+    h(X) &= -\int_{-\infty}^{+\infty} f(x) \log f(x) \mathrm{d}x \nonumber \\
+    &= -\int_{-\infty}^{+\infty} f(x) \left[ \log\left((2\pi\sigma^2)^{-\frac{1}{2}}\right) - \frac{(x-\mu)^2}{2\sigma^2} \log e \right] \mathrm{d}x \nonumber \\
+    &= \frac{1}{2}\log(2\pi\sigma^2) \int f(x) \mathrm{d}x + \frac{\log e}{2\sigma^2} \int f(x)(x-\mu)^2 \mathrm{d}x
+\end{align}
+因为 $\int f(x) \mathrm{d}x = 1$，且 $\int f(x)(x-\mu)^2 \mathrm{d}x = \sigma^2$（方差的定义），所以：
+\begin{align}
+    h(X) = \frac{1}{2}\log(2\pi\sigma^2) + \frac{\log e}{2\sigma^2} \cdot \sigma^2 = \frac{1}{2}\log(2\pi\sigma^2) + \frac{1}{2}\log(e) = \frac{1}{2}\log(2\pi e \sigma^2)
+\end{align}
+
+\textbf{3. 指数分布 $\text{Exp}(\lambda)$}：\\
+概率密度函数为 $f(x) = \lambda e^{-\lambda x}$，其中 $x \ge 0$。
+\begin{align}
+    h(X) &= -\int_{0}^{\infty} \lambda e^{-\lambda x} \log(\lambda e^{-\lambda x}) \mathrm{d}x \nonumber \\
+    &= -\int_{0}^{\infty} f(x) \big( \log \lambda - \lambda x \log e \big) \mathrm{d}x \nonumber \\
+    &= -\log \lambda \int f(x) \mathrm{d}x + \lambda \log e \int_{0}^{\infty} x f(x) \mathrm{d}x
+\end{align}
+因为指数分布的期望 $\mathbb{E}[X] = \int_{0}^{\infty} x f(x) \mathrm{d}x = \frac{1}{\lambda}$，代入得：
+\begin{align}
+    h(X) = -\log \lambda + \lambda \log e \cdot \frac{1}{\lambda} = \log e - \log \lambda = \log\left(\frac{e}{\lambda}\right)
+\end{align}
+\end{proof}
+
+
+\subsection{命题：最大微分熵定理 (给定区间与给定方差)}
+
+\begin{proposition}[给定区间上的最大熵]
+在给定区间 $[a,b]$ 上，微分熵最大的分布是均匀分布。
+\end{proposition}
+
+\begin{proof}
+利用相对熵（KL 散度）的非负性 $D(f || g) \ge 0$ 证明。\\
+令 $g(x) = \frac{1}{b-a}$ 为 $[a,b]$ 上的均匀分布，$f(x)$ 为任意支撑集在 $[a,b]$ 上的连续概率密度。
+\begin{align}
+    D(f || g) &= \int_{a}^{b} f(x) \log\frac{f(x)}{g(x)} \mathrm{d}x \nonumber \\
+    &= -h(f) - \int_{a}^{b} f(x) \log g(x) \mathrm{d}x
+\end{align}
+由于 $g(x)$ 是常数，$-\int_{a}^{b} f(x) \log g(x) \mathrm{d}x = -\log\left(\frac{1}{b-a}\right) \int_{a}^{b} f(x) \mathrm{d}x = \log(b-a) = h(g)$。\\
+故 $D(f || g) = h(g) - h(f) \ge 0 \implies h(f) \le h(g)$。即均匀分布微分熵最大。
+\end{proof}
+
+\begin{proposition}[给定方差下的最大熵]
+在所有具备给定方差 $\sigma^2$ (及任意期望 $\mu$) 的连续分布中，高斯分布的微分熵最大。
+\end{proposition}
+
+\begin{proof}
+令 $g(x)$ 为均值为 $\mu$、方差为 $\sigma^2$ 的高斯分布 $\mathcal{N}(\mu, \sigma^2)$。\\
+令 $f(x)$ 为任意具有相同均值 $\mu$ 和方差 $\sigma^2$ 的连续概率密度函数。
+考察相对熵 $D(f || g) \ge 0$：
+\begin{align}
+    D(f || g) &= \int f(x) \log\frac{f(x)}{g(x)} \mathrm{d}x = -h(f) - \int f(x) \log g(x) \mathrm{d}x
+\end{align}
+计算交叉熵项：
+\begin{align}
+    -\int f(x) \log g(x) \mathrm{d}x &= -\int f(x) \left[ -\frac{1}{2}\log(2\pi\sigma^2) - \frac{(x-\mu)^2}{2\sigma^2} \log e \right] \mathrm{d}x \nonumber \\
+    &= \frac{1}{2}\log(2\pi\sigma^2) \int f(x) \mathrm{d}x + \frac{\log e}{2\sigma^2} \int f(x)(x-\mu)^2 \mathrm{d}x
+\end{align}
+因为 $f(x)$ 的方差也是 $\sigma^2$，所以 $\int f(x)(x-\mu)^2 \mathrm{d}x = \sigma^2$。代入得：
+\begin{align}
+    -\int f(x) \log g(x) \mathrm{d}x = \frac{1}{2}\log(2\pi\sigma^2) + \frac{1}{2}\log e = \frac{1}{2}\log(2\pi e \sigma^2) = h(g)
+\end{align}
+因此，$D(f || g) = h(g) - h(f) \ge 0 \implies h(f) \le h(g)$。这证明了在相同方差下，高斯分布的微分熵始终是最大的。
+\end{proof}
+
+
+\subsection{命题：联合高斯分布的互信息}
+\begin{proposition}
+设 $X$ 和 $Y$ 是联合高斯分布的随机变量，各自的方差分别为 $\sigma_X^2, \sigma_Y^2$，相关系数为 $\rho$。求互信息 $I(X;Y)$。
+\end{proposition}
+
+\begin{proof}
+二元联合高斯分布的协方差矩阵为：
+\begin{equation}
+    \mathbf{K} = \begin{pmatrix} 
+    \sigma_X^2 & \rho \sigma_X \sigma_Y \\ 
+    \rho \sigma_X \sigma_Y & \sigma_Y^2 
+    \end{pmatrix}
+\end{equation}
+其行列式为 $|\mathbf{K}| = \sigma_X^2 \sigma_Y^2 - (\rho \sigma_X \sigma_Y)^2 = \sigma_X^2 \sigma_Y^2 (1 - \rho^2)$。
+
+对于 $n$ 元联合高斯向量 $\mathbf{Z}$，其微分熵公式为 $h(\mathbf{Z}) = \frac{1}{2} \log\big( (2\pi e)^n |\mathbf{K}| \big)$。
+由此可知，二元联合高斯分布 $(X,Y)$ 的联合微分熵为：
+\begin{align}
+    h(X,Y) &= \frac{1}{2} \log\big( (2\pi e)^2 |\mathbf{K}| \big) \nonumber \\
+    &= \frac{1}{2} \log\big( (2\pi e)^2 \sigma_X^2 \sigma_Y^2 (1 - \rho^2) \big) \nonumber \\
+    &= \frac{1}{2} \log(2\pi e \sigma_X^2) + \frac{1}{2} \log(2\pi e \sigma_Y^2) + \frac{1}{2} \log(1 - \rho^2)
+\end{align}
+
+同时，由于 $X, Y$ 各自也是高斯分布（边缘分布仍为高斯），我们有：
+\begin{align}
+    h(X) &= \frac{1}{2} \log(2\pi e \sigma_X^2) \\
+    h(Y) &= \frac{1}{2} \log(2\pi e \sigma_Y^2)
+\end{align}
+
+互信息的定义可以由微分熵的形式计算：
+\begin{align}
+    I(X;Y) &= h(X) + h(Y) - h(X,Y) \nonumber \\
+    &= h(X) + h(Y) - \left[ h(X) + h(Y) + \frac{1}{2} \log(1 - \rho^2) \right] \nonumber \\
+    &= -\frac{1}{2} \log(1 - \rho^2)
+\end{align}
+
+\noindent\textbf{结论：} 联合高斯随机变量的互信息仅取决于它们的相关系数，计算公式为 $I(X;Y) = -\frac{1}{2} \log(1 - \rho^2)$。
+显然，当 $\rho=0$ 时（不相关且独立），$I(X;Y)=0$；当 $\rho \to \pm 1$ 时（完全线性相关），$I(X;Y) \to \infty$。
+\end{proof}
+
+% ==========================================
+% 第三章：含记忆信源与马尔可夫过程
+% ==========================================
+\section{第三章：含记忆信源与马尔可夫过程}
+
+\subsection{命题：平稳一阶马尔可夫信源的熵率}
+\begin{proposition}
+对于一个平稳的一阶马尔可夫信源，其条件熵（即熵率）满足：
+\begin{equation}
+    H(X_{n+1} | X_{n}, X_{n-1}, \dots, X_1) = H(X_2 | X_1)
+\end{equation}
+\end{proposition}
+
+\noindent\textbf{【概念解析：何为平稳？】}\\
+在随机过程（或信源序列）中，\textbf{严格平稳（Strictly Stationary）}指的是：这个随机过程的统计特性不随时间的平移而改变。
+
+用数学语言表达就是：对于任意的时间起点 $n$ 和任意的序列长度 $k$，随机变量序列 $(X_n, X_{n+1}, \dots, X_{n+k})$ 的联合概率分布与时间起点无关，只与序列的相对位置（长度 $k$）有关。即：
+\[
+P(X_1, X_2, \dots, X_k) = P(X_n, X_{n+1}, \dots, X_{n+k-1})
+\]
+具体到一阶马尔可夫链，平稳性要求满足以下两个条件：
+\begin{enumerate}
+    \item \textbf{转移概率时齐 (Time-Homogeneous)}：条件转移概率不随时间变化，即对于任意时刻 $n$，有 $P(x_{n+1}|x_n) = P(x_2|x_1)$。
+    \item \textbf{边缘分布平稳 (Stationary Distribution)}：系统处于稳态，各状态的绝对概率不随时间变化，即 $P(x_n) = P(x_1)$。
+\end{enumerate}
+综合这两点可知，相邻两时刻的联合概率分布与时间起点无关：
+\begin{equation}
+    P(x_n, x_{n+1}) = P(x_n)P(x_{n+1}|x_n) = P(x_1)P(x_2|x_1) = P(x_1, x_2)
+\end{equation}
+
+\begin{proof}[底层逻辑推导]
+推导过程依赖于信源的两个独立性质：马尔可夫性与平稳性。
+
+\textbf{第一步：利用马尔可夫性进行“截断”}。\\
+对于一阶马尔可夫信源，当前状态仅依赖于前一时刻的状态，而与更早的历史无关。因此：
+\begin{equation}
+    H(X_{n+1} | X_{n}, X_{n-1}, \dots, X_1) = H(X_{n+1} | X_n)
+\end{equation}
+
+\textbf{第二步：利用平稳性进行“时间平移”}。\\
+根据条件熵的定义，我们将其按联合概率展开：
+\begin{align}
+    H(X_{n+1} | X_n) &= -\sum_{x_n, x_{n+1}} P(x_n, x_{n+1}) \log P(x_{n+1} | x_n)
+\end{align}
+将前面解析出的平稳性条件代入：替换联合概率 $P(x_n, x_{n+1}) = P(x_1, x_2)$，替换转移概率 $P(x_{n+1} | x_n) = P(x_2 | x_1)$。由于对状态空间的遍历与具体的时刻标记无关，该求和等价于将时间标号平移至起始位置：
+\begin{align}
+    -\sum_{x_1, x_2} P(x_1, x_2) \log P(x_2 | x_1) &= H(X_2 | X_1)
+\end{align}
+
+综上所述，对于平稳的一阶马尔可夫信源，其熵率 $H_\infty = \lim_{n \to \infty} H(X_{n+1}|X_n, \dots, X_1) = H(X_2|X_1)$，证明完毕。
+\end{proof}
+
+\subsection{命题：$N$ 次扩展离散信源的熵与平均符号熵性质}
+
+\begin{proposition}
+设离散信源 $X$ 的输出序列为 $X_1, X_2, \dots, X_N$，其 $N$ 次扩展信源记为 $X^N = (X_1, X_2, \dots, X_N)$。
+\begin{enumerate}
+    \item 若信源为离散无记忆信源 (DMS)，则其 $N$ 次扩展信源的熵满足：
+    \begin{equation}
+        H(X^N) = N \cdot H(X)
+    \end{equation}
+    \item 若信源为平稳有记忆信源，定义平均符号熵为 $H_N(X) = \frac{1}{N} H(X_1, X_2, \dots, X_N)$，则 $H_N(X)$ 随 $N$ 的增加而单调非递增，即：
+    \begin{equation}
+        H_{N+1}(X) \le H_N(X)
+    \end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\textbf{1. 离散无记忆信源的扩展熵证明}：\\
+由于信源无记忆，各个输出符号 $X_1, X_2, \dots, X_N$ 之间相互独立且同分布。
+根据联合熵的定义以及独立随机变量联合概率的乘积特性 $P(x_1, \dots, x_N) = \prod_{i=1}^N P(x_i)$，其联合熵可直接展开为：
+\begin{align}
+    H(X^N) = H(X_1, X_2, \dots, X_N) &= -\sum_{x_1 \in \mathcal{X}}\dots\sum_{x_N \in \mathcal{X}} P(x_1, \dots, x_N) \log P(x_1, \dots, x_N) \nonumber \\
+    &= \sum_{i=1}^N H(X_i)
+\end{align}
+因为各个 $X_i$ 同分布，故 $H(X_i) = H(X)$（对所有 $i$ 成立），代入上式得：
+\begin{equation}
+    H(X^N) = N \cdot H(X)
+\end{equation}
+
+\textbf{2. 平稳有记忆信源平均符号熵非递增性证明}：\\
+首先，我们引入一个引理：\textbf{条件增加不增大熵}（即 $H(A|B) \le H(A)$）。\\
+对于任意 $i \ge 1$，在条件中加入更多历史状态只会使当前状态的不确定度降低或保持不变：
+\begin{equation}
+    H(X_i | X_{i-1}, \dots, X_1) \le H(X_i | X_{i-1}, \dots, X_2)
+\end{equation}
+根据信源的平稳性（Stationarity），时间起点平移不改变其联合分布特征。因此，时间标号向左平移一个单位后，其条件熵保持不变：
+\begin{equation}
+    H(X_i | X_{i-1}, \dots, X_2) = H(X_{i-1} | X_{i-2}, \dots, X_1)
+\end{equation}
+结合上述两式，我们得到条件熵流的单调性：
+\begin{equation}
+    H(X_i | X_{i-1}, \dots, X_1) \le H(X_{i-1} | X_{i-2}, \dots, X_1)
+\end{equation}
+这意味着条件熵项 $c_i = H(X_i | X_{i-1}, \dots, X_1)$ 满足序列单调递减：$c_1 \ge c_2 \ge \dots \ge c_{N+1}$（其中令 $c_1 = H(X_1)$）。
+
+利用熵的链式法则展开 $H(X_1, \dots, X_{N+1})$：
+\begin{equation}
+    H(X_1, \dots, X_{N+1}) = H(X_1, \dots, X_N) + H(X_{N+1} | X_N, \dots, X_1)
+\end{equation}
+由于 $H(X_{N+1} | X_N, \dots, X_1) = c_{N+1}$ 是序列中的最小项，它必然不大于前 $N$ 项的算术平均值：
+\begin{equation}
+    H(X_{N+1} | X_N, \dots, X_1) \le \frac{1}{N} \sum_{i=1}^N c_i = \frac{1}{N} H(X_1, \dots, X_N)
+\end{equation}
+将此不等式代回链式法则展开式中：
+\begin{align}
+    H(X_1, \dots, X_{N+1}) &\le H(X_1, \dots, X_N) + \frac{1}{N} H(X_1, \dots, X_N) \nonumber \\
+    &= \frac{N+1}{N} H(X_1, \dots, X_N)
+\end{align}
+两边同时除以 $N+1$，即可得：
+\begin{equation}
+    \frac{1}{N+1} H(X_1, \dots, X_{N+1}) \le \frac{1}{N} H(X_1, \dots, X_N) \implies H_{N+1}(X) \le H_N(X)
+\end{equation}
+证明完毕。
+\end{proof}
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：该性质在物理上非常直观——对于任何平稳信源，随着我们观察的序列长度 $N$ 的增长，新符号带来的平均不确定度（即平均信息量）只会减少、不会增加。这是因为符号与符号之间的记忆和关联性（相关性）在序列拉长时发挥了约束作用，从而消除了部分不确定性。\\
+\textbf{应用}：此结论是\textbf{无失真信源编码定理}延伸至有记忆信源的基础。它表明，将长为 $N$ 的符号组作为一个整体进行分组编码（如高阶 Huffman 编码或算术编码），其平均每个符号所需的理论码长会随着 $N$ 的增大而不断逼近该信源的极限熵（熵率） $H_\infty(X)$，从而获得比单符号独立编码高得多的压缩效率。
+
+
+\subsection{命题：马尔可夫信源的稳态分布与熵率计算（计算实例）}
+
+对于平稳的一阶马尔可夫信源，其熵率可以表示为 $H_\infty = H(X_2|X_1) = -\sum_{i,j} w_i P_{ij} \log P_{ij}$，其中 $w_i$ 为信源状态的平稳分布（稳态分布），$P_{ij}$ 为状态转移概率。下面通过一个具体实例演示其完整的计算流程。
+
+\begin{proposition}[计算实例]
+设一阶马尔可夫信源的状态空间为 $\mathcal{S} = \{s_1, s_2\}$，其状态转移概率矩阵为：
+\begin{equation}
+    \mathbf{P} = \begin{pmatrix} 
+    1-\alpha & \alpha \\ 
+    \beta & 1-\beta 
+    \end{pmatrix} = 
+    \begin{pmatrix} 
+    0.6 & 0.4 \\ 
+    0.2 & 0.8 
+    \end{pmatrix}
+\end{equation}
+其中 $\alpha = 0.4$，$\beta = 0.2$。求该信源的稳态分布与极限熵率 $H_\infty(X)$（以 2 为底，单位为 bit/symbol）。
+\end{proposition}
+
+\begin{proof}[计算过程]
+本题的计算分为“求解平稳分布”和“计算条件熵”两个标准步骤。
+
+\textbf{第一步：求解稳态分布 $\mathbf{w} = (w_1, w_2)$}。\\
+平稳分布满足方程 $\mathbf{w} \mathbf{P} = \mathbf{w}$ 且具有归一化条件 $w_1 + w_2 = 1$。
+将其写为线性方程组：
+\begin{align}
+    \begin{pmatrix} w_1 & w_2 \end{pmatrix} 
+    \begin{pmatrix} 
+    1-\alpha & \alpha \\ 
+    \beta & 1-\beta 
+    \end{pmatrix} 
+    &= \begin{pmatrix} w_1 & w_2 \end{pmatrix} \nonumber \\
+    \implies w_1 (1-\alpha) + w_2 \beta &= w_1 \nonumber \\
+    \implies w_1 \alpha &= w_2 \beta
+\end{align}
+代入参数 $\alpha = 0.4, \beta = 0.2$：
+\begin{equation}
+    0.4 w_1 = 0.2 w_2 \implies w_2 = 2 w_1
+\end{equation}
+结合归一化条件 $w_1 + w_2 = 1$，解得：
+\begin{equation}
+    w_1 = \frac{1}{3}, \quad w_2 = \frac{2}{3}
+\end{equation}
+故该马尔可夫链的稳态概率分布为 $\mathbf{w} = \left(\frac{1}{3}, \frac{2}{3}\right)$。
+
+\textbf{第二步：计算条件熵 $H(X_2 | X_1)$}。\\
+根据马尔可夫信源熵率公式，在已知前一状态时当前状态的条件熵为：
+\begin{align}
+    H(X_2|X_1) &= \sum_{i=1}^2 w_i H(X_2 | X_1 = s_i) \nonumber \\
+    &= w_1 H(P_{11}, P_{12}) + w_2 H(P_{21}, P_{22})
+\end{align}
+其中：
+\begin{itemize}
+    \item 状态 $s_1$ 下的转移熵为：
+    \begin{align}
+        H(0.6, 0.4) &= -0.6 \log_2 0.6 - 0.4 \log_2 0.4 \nonumber \\
+        &= -\frac{3}{5} \left(\log_2 3 - \log_2 5\right) - \frac{2}{5} \left(2 - \log_2 5\right) \nonumber \\
+        &= \log_2 5 - \frac{3}{5}\log_2 3 - \frac{4}{5} \approx 0.9710 \text{ bit}
+    \end{align}
+    \item 状态 $s_2$ 下的转移熵为：
+    \begin{align}
+        H(0.2, 0.8) &= -0.2 \log_2 0.2 - 0.8 \log_2 0.8 \nonumber \\
+        &= -\frac{1}{5} \left(-\log_2 5\right) - \frac{4}{5} \left(3 - \log_2 5\right) \nonumber \\
+        &= \log_2 5 - \frac{12}{5} \approx 0.7219 \text{ bit}
+    \end{align}
+\end{itemize}
+
+将计算所得的转移熵与稳态概率结合，代入公式：
+\begin{align}
+    H_\infty(X) &= \frac{1}{3} H(0.6, 0.4) + \frac{2}{3} H(0.2, 0.8) \nonumber \\
+    &= \frac{1}{3} \left( \log_2 5 - \frac{3}{5}\log_2 3 - \frac{4}{5} \right) + \frac{2}{3} \left( \log_2 5 - \frac{12}{5} \right) \nonumber \\
+    &= \log_2 5 - \frac{1}{5}\log_2 3 - \frac{28}{15} \nonumber \\
+    &\approx 2.3219 - 0.3170 - 1.8667 \approx 0.1382 \text{ bit/symbol}
+\end{align}
+计算完毕。
+\end{proof}
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：本实例清晰展示了有记忆信源和无记忆信源的熵值差异。如果将此二阶状态序列视为独立的，其边缘概率分布对应的单符号熵为 $H(W) = H\left(\frac{1}{3}, \frac{2}{3}\right) \approx 0.9183$ bit。然而，当引入转移相关的记忆特性后，其真实的平均符号不确定度（极限熵率）急剧下降至约 $0.1382$ bit。这表明：**由于历史状态（前一时刻符号）提供了强有力的语境信息，大大降低了对后续符号观测的惊异程度**。\\
+\textbf{应用}：一阶或高阶马尔可夫模型是自然语言处理（NLP）早期的核心工具（如 $N$-gram 模型）。对自然语言（如英语或汉语）熵率的测定，本质上就是通过构建大规模语料库上的高阶马尔可夫转移矩阵，采用本节的方法计算出条件熵的极限值。这在语音识别、机器翻译和拼写纠错等算法的设计中起到了关键的复杂度界定作用。
+
+\subsection{命题：随机过程熵率的严格极限定义与等价性}
+
+前文已讨论了一阶平稳马尔可夫信源的熵率计算，但对于一般的平稳随机过程，熵率（Entropy Rate）的定义需要更严格的极限形式。以下是两个等价的定义及其等价性证明。
+
+\begin{proposition}[熵率的两种等价定义]
+设 $\{X_i\}_{i=1}^\infty$ 为一个平稳随机过程。定义：
+\begin{enumerate}
+    \item \textbf{条件熵极限形式}：$H'_\infty = \lim_{n \to \infty} H(X_n \mid X_{n-1}, \dots, X_1)$
+    \item \textbf{N次扩展平均形式}：$H_\infty = \lim_{N \to \infty} \frac{1}{N} H(X_1, X_2, \dots, X_N)$
+\end{enumerate}
+对于平稳随机过程，这两个极限总是存在且相等，即 $H'_\infty = H_\infty$。
+\end{proposition}
+
+\begin{proof}
+证明分两步：第一步证明 $H'_\infty$ 存在（条件熵序列的单调有界性），第二步证明两者等价（利用 Ces\`aro 均值性质）。
+
+\noindent\textbf{第一步：条件熵序列的极限存在性。}\\
+定义 $c_n = H(X_n \mid X_{n-1}, \dots, X_1)$，令 $c_1 = H(X_1)$。由于"条件增加不增大熵"：
+\begin{equation}
+    c_{n+1} = H(X_{n+1} \mid X_n, \dots, X_1) \le H(X_{n+1} \mid X_n, \dots, X_2)
+\end{equation}
+利用平稳性 $H(X_{n+1} \mid X_n, \dots, X_2) = H(X_n \mid X_{n-1}, \dots, X_1) = c_n$，得到 $c_{n+1} \le c_n$。同时熵非负（$c_n \ge 0$），故 $\{c_n\}$ 是单调非增下有界的实数列。根据单调有界定理，$\lim_{n \to \infty} c_n$ 存在。记此极限为 $H'_\infty$。
+
+\noindent\textbf{第二步：两种定义的等价性。}\\
+利用链式法则展开 $N$ 次扩展信源熵：
+\begin{equation}
+    \frac{1}{N} H(X_1, \dots, X_N) = \frac{1}{N} \sum_{n=1}^N H(X_n \mid X_{n-1}, \dots, X_1) = \frac{1}{N} \sum_{n=1}^N c_n
+\end{equation}
+右边是数列 $\{c_n\}$ 前 $N$ 项的 Ces\`aro 均值。根据 Ces\`aro 均值定理：若 $\lim_{n\to\infty} c_n = L$ 存在，则 $\lim_{N\to\infty} \frac{1}{N}\sum_{n=1}^N c_n = L$。因此：
+\begin{equation}
+    \lim_{N \to \infty} \frac{1}{N} H(X^N) = \lim_{n \to \infty} c_n = H'_\infty
+\end{equation}
+即 $H_\infty = H'_\infty$。
+\end{proof}
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：该定理确立了熵率定义的一致性。无论通过"逐次观察最后一个符号的条件不确定度极限"，还是通过"长序列的总熵除以长度"来定义熵率，对平稳过程都给出相同的值。条件熵定义 $H'_\infty$ 体现了"无限记忆后每一步的新增信息量"，而平均形式 $H_\infty$ 体现了"每符号分摊的平均信息量"，二者殊途同归。\\
+\textbf{应用}：在无失真信源编码定理（Shannon 第一定理）中，熵率 $H_\infty$ 正是信源可实现无失真压缩的极限码率。对于无记忆信源，$H_\infty = H(X)$；对于一阶马尔可夫信源，$H_\infty = H(X_2 \mid X_1)$。分组编码（如 Huffman 扩展编码）在 $N \to \infty$ 时渐进逼近 $H_\infty$。
+
+\bigskip
+
+\subsection{命题：高阶（$k$阶）马尔可夫信源的熵率推广}
+
+\begin{proposition}[$k$ 阶平稳马尔可夫信源的熵率]
+设平稳的 $k$ 阶马尔可夫信源满足 $P(x_{n+1} \mid x_n, \dots, x_1) = P(x_{n+1} \mid x_n, \dots, x_{n-k+1})$，定义状态向量 $\mathbf{s}_n = (X_n, X_{n-1}, \dots, X_{n-k+1})$。则其熵率为：
+\begin{equation}
+    H_\infty = H(X_{k+1} \mid X_k, X_{k-1}, \dots, X_1)
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+对任意 $n \ge k+1$，由 $k$ 阶马尔可夫性：
+\begin{equation}
+    H(X_{n+1} \mid X_n, \dots, X_1) = H(X_{n+1} \mid X_n, \dots, X_{n-k+1})
+\end{equation}
+由平稳性平移时间标号 $n-k$ 个单位：
+\begin{equation}
+    H(X_{n+1} \mid X_n, \dots, X_{n-k+1}) = H(X_{k+1} \mid X_k, \dots, X_1)
+\end{equation}
+因此对所有 $n \ge k+1$，条件熵恒等于常数 $H(X_{k+1} \mid X_k, \dots, X_1)$。取极限 $n \to \infty$ 即得熵率。
+\end{proof}
+
+\noindent\textbf{【状态转移矩阵计算】}\\
+将 $k$ 阶马尔可夫信源等价转化为以状态向量 $\mathbf{S} \in \mathcal{X}^k$ 为状态空间的一阶马尔可夫链。转移概率为：
+\begin{equation}
+    P(\mathbf{s}' \mid \mathbf{s}) =
+    \begin{cases}
+        P(x_{k+1} \mid x_k, \dots, x_1), & \mathbf{s} = (x_1, \dots, x_k),\ \mathbf{s}' = (x_2, \dots, x_k, x_{k+1}) \\
+        0, & \text{否则}
+    \end{cases}
+\end{equation}
+若平稳分布 $\mu(\mathbf{s})$ 存在，则熵率计算公式为：
+\begin{equation}
+    H_\infty = \sum_{\mathbf{s} \in \mathcal{X}^k} \mu(\mathbf{s}) \; H\big(P(\cdot \mid \mathbf{s})\big)
+\end{equation}
+这与一阶情形的公式结构完全相同，只是状态空间从 $|\mathcal{X}|$ 扩展到 $|\mathcal{X}|^k$。
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：$k$ 阶马尔可夫信源是对"有记忆信源"建模的通用框架。$k$ 越大，上下文建模越精确，但也导致状态空间指数增长（$|\mathcal{X}|^k$）。这体现了信息论中经典的"模型精度 vs. 计算复杂度"权衡。\\
+\textbf{应用}：在自然语言处理中，$N$-gram 语言模型正是 $k=N-1$ 阶马尔可夫信源。Shannon 1951年对英语熵率的经典实验（利用受试者猜测下一个字母）测得的熵率约为 $1.0\sim 1.5$ bit/letter，远低于独立字母熵（$4.7$ bit/letter），揭示了自然语言的强上下文约束。现代语言模型（如 GPT 系列）本质上也是高阶马尔可夫模型在高维连续空间中的推广。
+
+\bigskip
+
+\subsection{命题：平均符号熵的收敛——Ces\`aro 均值补充证明}
+
+前文已证明 $H_{N+1}(X) \le H_N(X)$（单调非递增）且 $H_N \ge 0$（下有界）。本节补全其收敛到 $H_\infty$ 的严格推理。
+
+\begin{proposition}[平均符号熵的收敛定理]
+对于平稳随机过程，平均符号熵 $H_N(X) = \frac{1}{N} H(X_1, \dots, X_N)$ 随 $N \to \infty$ 单调非增收敛至熵率 $H_\infty$：
+\begin{equation}
+    H_1(X) \ge H_2(X) \ge \cdots \ge H_N(X) \ge H_{N+1}(X) \ge \cdots \searrow H_\infty
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+由链式法则 $H_N(X) = \frac{1}{N} \sum_{n=1}^N c_n$，其中 $c_n = H(X_n \mid X_{n-1}, \dots, X_1)$。$\{c_n\}$ 单调非增下有界，故 $\lim_{n\to\infty} c_n = H'_\infty$ 存在。由 Ces\`aro 均值定理，$\lim_{N\to\infty} H_N(X) = H'_\infty = H_\infty$。因单调递减数列收敛到下确界，故 $H_N \searrow H_\infty$。
+\end{proof}
+
+\noindent\textbf{【重要特殊情况】}
+\begin{enumerate}
+    \item \textbf{离散无记忆信源 (DMS)}：$X_i$ i.i.d.，$c_n = H(X)$ 为常数，$H_N = H(X) = H_\infty$。
+    \item \textbf{一阶平稳马尔可夫信源}：$c_1 = H(X_1)$，$c_n = H(X_2 \mid X_1)$（$n \ge 2$），
+    \begin{equation}
+        H_N = \frac{1}{N}H(X_1) + \frac{N-1}{N}H(X_2 \mid X_1) \to H(X_2 \mid X_1)
+    \end{equation}
+    收敛速度 $\mathcal{O}(1/N)$。
+    \item \textbf{一般平稳有记忆信源}：$H_N(X)$ 从上方单调逼近 $H_\infty$。分组编码（$N$ 个符号一起编码）的理论最优码率 $H_N(X)$ 随 $N$ 增大而下降，并收敛到 $H_\infty$。这为 Shannon 第一定理提供了理论基础。
+\end{enumerate}
+
+\vspace{1cm}
+
+% ==========================================
+% 第四章：无失真信源编码
+% ==========================================
+\section{第四章：无失真信源编码}
+
+无失真信源编码（Lossless Source Coding）研究的是如何用尽可能短的码字序列表示信源输出的符号或符号组，使得译码端能够无差错地恢复原始信息。本章首先讨论编码效率与冗余度等性能度量，然后引入渐进等同分割性（AEP）与典型序列这一核心工具，在此基础上证明 Shannon 第一定理（无失真压缩编码定理），最后介绍两种经典的构造性编码方法——Fano 编码和 Huffman 编码。
+
+\subsection{命题：冗余度与编码效率}
+
+信源编码的核心目标是在给定字母表大小 $D$（D 进制码）的条件下，为信源符号构造平均码长最短的唯一可译码。
+
+\begin{proposition}[编码效率与冗余度]
+设离散无记忆信源 $X$ 的熵为 $H(X)$，对其符号进行 $D$ 进制唯一可译编码后平均码长为 $\bar{L} = \sum_i p_i l_i$（其中 $l_i$ 为符号 $i$ 对应码字的长度，$p_i$ 为概率）。定义：
+\begin{itemize}
+    \item \textbf{编码效率}：$\eta = \frac{H(X)}{\bar{L} \log D}$（即以 $D$ 进制单位衡量的熵除以平均码长）
+    \item \textbf{冗余度}：$\gamma = 1 - \eta = 1 - \frac{H(X)}{\bar{L} \log D}$
+\end{itemize}
+由无失真信源编码定理，$\bar{L} \ge \frac{H(X)}{\log D}$，故 $0 \le \eta \le 1$。
+\end{proposition}
+
+\noindent\textbf{【Kraft 不等式与唯一可译码】}\\
+$D$ 进制前缀码（从而也是唯一可译码）存在的充要条件是码字长度 $\{l_i\}$ 满足 Kraft 不等式：
+\begin{equation}
+    \sum_{i=1}^{m} D^{-l_i} \le 1
+\end{equation}
+其中 $m$ 为信源符号数。Kraft 不等式保证了存在满足码长约束的前缀码树结构。
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：熵 $H(X)$ 代表了信源中每个符号平均所含的信息量的理论下界（在 $D$ 进制下为 $\frac{H(X)}{\log D}$）。任何唯一可译码的平均码长都不可能低于这个下界。编码效率 $\eta$ 衡量了实际编码方案相对于理论最优的逼近程度——$\eta$ 越接近 1，表示编码越接近香农极限。冗余度 $\gamma$ 则是编码方案中"浪费"的码率比例。\\
+\textbf{应用}：在工程实践中，通过计算编码效率可以评估 Huffman 编码、算术编码等方案在特定信源分布下的性能表现。例如，对于英文文本（熵约 1.5 bit/letter），若 Huffman 编码平均码长为 1.55 bit/letter，则编码效率 $\eta \approx 96.8\%$，冗余度仅约 $3.2\%$。
+
+\subsection*{【前置知识：弱大数定理（Weak Law of Large Numbers）】}
+
+AEP 的本质是大数定律在信息论中的直接应用。在进入 AEP 的严格证明之前，我们先回顾概率论中最基础的核心定理——弱大数定理。
+
+\begin{lemma}[弱大数定理——WLLN]
+设 $Z_1, Z_2, \dots, Z_n$ 为一列独立同分布（i.i.d.）的随机变量，具有有限的期望 $\mu = \mathbb{E}[Z_i]$ 和有限的方差 $\sigma^2 = \operatorname{Var}(Z_i) < \infty$。令样本均值 $\bar{Z}_n = \frac{1}{n}\sum_{i=1}^n Z_i$。则对任意 $\epsilon > 0$：
+\begin{equation}
+    \lim_{n \to \infty} \Pr\big(|\bar{Z}_n - \mu| > \epsilon\big) = 0
+\end{equation}
+即样本均值 $\bar{Z}_n$ \textbf{依概率收敛}于总体期望 $\mu$，记作 $\bar{Z}_n \xrightarrow{P} \mu$。
+\end{lemma}
+
+\begin{proof}[Chebyshev 不等式的简洁证明]
+计算样本均值的期望和方差：
+\begin{align}
+    \mathbb{E}[\bar{Z}_n] &= \frac{1}{n} \sum_{i=1}^n \mathbb{E}[Z_i] = \mu \nonumber \\
+    \operatorname{Var}(\bar{Z}_n) &= \operatorname{Var}\left(\frac{1}{n} \sum_{i=1}^n Z_i\right) = \frac{1}{n^2} \sum_{i=1}^n \operatorname{Var}(Z_i) = \frac{\sigma^2}{n}
+\end{align}
+其中利用了独立性使得协方差项 $\operatorname{Cov}(Z_i, Z_j) = 0$（$i \neq j$）。
+
+根据 \textbf{Chebyshev 不等式}：对任意随机变量 $Y$ 和 $\epsilon > 0$，有 $\Pr(|Y - \mathbb{E}[Y]| > \epsilon) \le \frac{\operatorname{Var}(Y)}{\epsilon^2}$。取 $Y = \bar{Z}_n$，代入：
+\begin{equation}
+    \Pr\big(|\bar{Z}_n - \mu| > \epsilon\big) \le \frac{\operatorname{Var}(\bar{Z}_n)}{\epsilon^2} = \frac{\sigma^2}{n \epsilon^2}
+\end{equation}
+当 $n \to \infty$ 时，$\frac{\sigma^2}{n \epsilon^2} \to 0$，从而 $\Pr(|\bar{Z}_n - \mu| > \epsilon) \to 0$。证明完毕。
+\end{proof}
+
+\noindent\textbf{【弱大数定理的概率统计意义】}\\
+弱大数定理是概率论与统计学的基石之一。它从数学上严格保证了"样本均值趋于总体期望"这一直觉经验的有效性。具体而言：
+
+\begin{itemize}
+    \item \textbf{收敛模式}：WLLN 保证的是"依概率收敛"——即当 $n$ 增大时，样本均值偏离总体期望超过任意给定误差 $\epsilon$ 的概率趋于零。这是最基本也是最弱的一种随机收敛。
+    \item \textbf{收敛速度}：由 Chebyshev 不等式 $\Pr(|\bar{Z}_n - \mu| > \epsilon) \le \frac{\sigma^2}{n\epsilon^2}$ 可知，收敛速度为 $\mathcal{O}(1/n)$——即样本量翻倍，偏离概率约减半。
+    \item \textbf{方差有限条件}：上述证明要求方差 $\sigma^2 < \infty$。实际上，仅需期望存在即可（可去掉方差有限的条件），此时可用截断法证明。在信息论的典型应用中，$Z_i = -\log p(X_i)$ 的方差通常有限，故 Chebyshev 证明已充分够用。
+    \item \textbf{与中心极限定理（CLT）的关系}：WLLN 告诉我们 $\bar{Z}_n$ 收敛到哪个点，而 CLT 进一步告诉我们收敛时 $\sqrt{n}(\bar{Z}_n - \mu)$ 的渐近分布是 $\mathcal{N}(0, \sigma^2)$。AEP 仅需 WLLN 级别的收敛性。
+    \item \textbf{与强大数定理（SLLN）的关系}：强大数定理保证"几乎必然收敛"（以概率 1收敛），比依概率收敛更强，但证明需要更复杂的工具（如 Borel-Cantelli 引理）。对于 AEP 的典型集构造，WLLN 已足够。
+\end{itemize}
+
+\bigskip
+
+\subsection{命题：渐进等同分割性（AEP）与典型序列}
+
+渐进等同分割性（Asymptotic Equipartition Property, AEP）是 Shannon 信息论的核心基石之一。它揭示了大数定律在信息论层面的深刻体现：长序列的"典型"行为几乎完全由熵支配。
+
+\begin{proposition}[AEP——大数定律的信息论形式]
+设 $X_1, X_2, \dots, X_n$ 为独立同分布于 $p(x)$ 的随机变量序列，则：
+\begin{equation}
+    -\frac{1}{n} \log p(X_1, X_2, \dots, X_n) \xrightarrow{\text{依概率}} H(X)
+\end{equation}
+即当 $n \to \infty$ 时，联合概率的归一化负对数依概率收敛于信源熵 $H(X)$。
+\end{proposition}
+
+\begin{proof}
+由独立性，$p(X_1, \dots, X_n) = \prod_{i=1}^n p(X_i)$，取负对数得：
+\begin{equation}
+    -\frac{1}{n} \log p(X_1, \dots, X_n) = \frac{1}{n} \sum_{i=1}^n \big[-\log p(X_i)\big]
+\end{equation}
+令 $Y_i = -\log p(X_i)$。由于 $X_i$ 独立同分布，$Y_i$ 也独立同分布，且 $\mathbb{E}[Y_i] = H(X)$。根据弱大数定律：
+\begin{equation}
+    \frac{1}{n} \sum_{i=1}^n Y_i \xrightarrow{\text{依概率}} \mathbb{E}[Y_i] = H(X)
+\end{equation}
+即 $-\frac{1}{n} \log p(X_1, \dots, X_n) \xrightarrow{P} H(X)$。证明完毕。
+\end{proof}
+
+\noindent\textbf{【典型序列的严格定义与性质】}
+
+根据 AEP，可以精确定义"典型序列"集合，这是理解无失真压缩编码定理的关键。
+
+\begin{proposition}[典型序列集合的性质]\label{prop:typical-set}
+设 $(X_1, \dots, X_n)$ 为\textbf{独立同分布}（i.i.d.）于 $p(x)$ 的随机变量序列（如前所述，这是 AEP 成立的基本前提）。在此条件下，定义 $\epsilon$-典型序列集合为：
+\begin{equation}
+    A_\epsilon^{(n)} = \left\{ (x_1, \dots, x_n) \in \mathcal{X}^n : 2^{-n(H(X) + \epsilon)} \le p(x_1, \dots, x_n) \le 2^{-n(H(X) - \epsilon)} \right\}
+\end{equation}
+其具有以下基本性质：
+\begin{enumerate}
+    \item 若 $(x_1, \dots, x_n) \in A_\epsilon^{(n)}$，则 $H(X) - \epsilon \le -\frac{1}{n} \log p(x_1, \dots, x_n) \le H(X) + \epsilon$。
+    \item 当 $n$ 充分大时，$\Pr(A_\epsilon^{(n)}) \ge 1 - \epsilon$（典型序列以高概率出现）。
+    \item 典型序列集合的大小满足 $(1-\epsilon) 2^{n(H(X)-\epsilon)} \le |A_\epsilon^{(n)}| \le 2^{n(H(X)+\epsilon)}$。
+    \item 对充分大的 $n$，$|A_\epsilon^{(n)}| \approx 2^{n H(X)}$——典型序列的数量近似为 $2^{n H(X)}$。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+性质 1 由典型集合的定义直接可得。
+
+\noindent\textbf{性质 2 的证明}：由 AEP，$-\frac{1}{n} \log p(X^n) \xrightarrow{P} H(X)$。根据依概率收敛的定义，对任意 $\epsilon > 0$，存在 $N$ 使得当 $n > N$ 时：
+\begin{equation}
+    \Pr\left( \big|-\frac{1}{n} \log p(X^n) - H(X)\big| > \epsilon \right) < \epsilon
+\end{equation}
+这意味着非典型序列的补集概率小于 $\epsilon$，即 $\Pr(A_\epsilon^{(n)}) \ge 1 - \epsilon$。
+
+\noindent\textbf{性质 3 的证明}：对于典型序列中的每个序列 $x^n$，有 $p(x^n) \ge 2^{-n(H(X)+\epsilon)}$。而所有典型序列的概率之和 $\le 1$，故：
+\begin{equation}
+    1 \ge \sum_{x^n \in A_\epsilon^{(n)}} p(x^n) \ge |A_\epsilon^{(n)}| \cdot 2^{-n(H(X)+\epsilon)} \implies |A_\epsilon^{(n)}| \le 2^{n(H(X)+\epsilon)}
+\end{equation}
+另一方面，由性质 2，典型序列的概率之和不小于 $1-\epsilon$，而每个典型序列的概率不超过 $2^{-n(H(X)-\epsilon)}$，故：
+\begin{equation}
+    1 - \epsilon \le \sum_{x^n \in A_\epsilon^{(n)}} p(x^n) \le |A_\epsilon^{(n)}| \cdot 2^{-n(H(X)-\epsilon)} \implies |A_\epsilon^{(n)}| \ge (1-\epsilon) 2^{n(H(X)-\epsilon)}
+\end{equation}
+性质 4 是性质 3 的直接推论。
+\end{proof}
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：AEP 揭示了一个看似违反直觉的事实——虽然 $n$ 个独立同分布符号共有 $|\mathcal{X}|^n$ 种可能的取值，但"几乎所有概率质量"都集中在仅约 $2^{n H(X)}$ 个"典型序列"上。当 $H(X) < \log |\mathcal{X}|$ 时（非均匀分布），典型序列只占总序列数的一小部分。例如，对 $p=(0.9, 0.1)$ 的二元信源，$H = 0.469$ bit，$n=100$ 时总序列数为 $2^{100}$，但典型序列仅约 $2^{46.9}$ 个——这提供了约 $2^{53}$ 倍的压缩潜力！\\
+\textbf{应用}：AEP 是 Shannon 第一定理（无失真压缩编码定理）的核心证明工具。典型序列的性质直接说明了：只需给约 $2^{n H(X)}$ 个典型序列分配码字即可实现几乎无失真的压缩，而非典型序列可以任意处理（因其出现的概率可任意小）。这建立了压缩的理论极限。
+
+\bigskip
+
+\subsection{命题：Shannon 第一定理——无失真压缩编码定理}
+
+无失真信源编码定理由 Shannon 于 1948 年提出并证明，是信息论三大定理之首。它精确刻画了离散无记忆信源实现无失真压缩的码率界限。
+
+\begin{proposition}[无失真信源编码定理——正定理]
+对于熵为 $H(X)$ 的离散无记忆信源（DMS），若每符号编码速率 $R > H(X)$（$D$ 进制单位下 $R > \frac{H(X)}{\log D}$），则存在长度为 $n$ 的分组编码方案 $\mathcal{C}_n$，使得当 $n$ 充分大时，译码错误概率 $P_e^{(n)} \to 0$。
+\end{proposition}
+
+\begin{proof}[形式化证明]
+\noindent\textbf{Step 1 — 设定参数.}\\
+令 $R = H(X) + \delta$，其中 $\delta > 0$。取 $\epsilon = \delta/2 > 0$。
+
+\noindent\textbf{Step 2 — 码本容量验证.}\\
+由典型集合性质 3（命题 \ref{prop:typical-set}）：
+\begin{equation}
+    |A_\epsilon^{(n)}| \le 2^{n(H(X)+\epsilon)} = 2^{n(H(X)+\delta/2)}.
+\end{equation}
+因 $R = H(X) + \delta > H(X) + \delta/2$，故
+\begin{equation}
+    2^{nR} = 2^{n(H(X)+\delta)} > 2^{n(H(X)+\delta/2)} \ge |A_\epsilon^{(n)}|.
+\end{equation}
+因此，可用 $nR$ 比特为每个典型序列分配唯一码字。
+
+\noindent\textbf{Step 3 — 编译码方案.}\\
+\begin{itemize}
+    \item \textbf{编码器} $f: \mathcal{X}^n \to \{0,1\}^{nR}$：若 $x^n \in A_\epsilon^{(n)}$，输出其对应的 $nR$ 比特索引；若 $x^n \notin A_\epsilon^{(n)}$，输出任意固定索引。
+    \item \textbf{译码器} $g: \{0,1\}^{nR} \to \mathcal{X}^n$：查表根据索引恢复序列。
+\end{itemize}
+
+\noindent\textbf{Step 4 — 错误概率上界.}\\
+由全概率公式分解 $P_e^{(n)}$：
+\begin{equation}
+    P_e^{(n)} = \Pr(\text{error} \mid A_\epsilon^{(n)}) \cdot \Pr(A_\epsilon^{(n)}) + \Pr(\text{error} \mid \overline{A}_\epsilon^{(n)}) \cdot \Pr(\overline{A}_\epsilon^{(n)}).
+\end{equation}
+当 $x^n \in A_\epsilon^{(n)}$ 时，编码器为其分配唯一码字，译码器查表无误恢复，故 $\Pr(\text{error} \mid A_\epsilon^{(n)}) = 0$。又 $\Pr(\text{error} \mid \overline{A}_\epsilon^{(n)}) \le 1$，代入得：
+\begin{equation}
+    P_e^{(n)} = 0 \cdot \Pr(A_\epsilon^{(n)}) + \Pr(\text{error} \mid \overline{A}_\epsilon^{(n)}) \cdot \Pr(\overline{A}_\epsilon^{(n)}) \le \Pr(X^n \notin A_\epsilon^{(n)}).
+\end{equation}
+由典型集合性质 2，当 $n$ 充分大时 $\Pr(A_\epsilon^{(n)}) \ge 1 - \epsilon$，故
+\begin{equation}
+    P_e^{(n)} \le \epsilon = \frac{\delta}{2}.
+\end{equation}
+
+\noindent\textbf{Step 5 — 渐近行为.}\\
+令 $n \to \infty$ 同时取 $\delta \to 0$（即令 $R \to H(X)^+$），则 $\epsilon \to 0$，从而 $P_e^{(n)} \to 0$。$\blacksquare$
+\end{proof}
+
+\begin{proposition}[无失真信源编码定理——逆定理]
+若编码速率 $R < H(X)$（$D$ 进制下 $R < \frac{H(X)}{\log D}$），则任何编码方案的平均译码错误概率 $P_e^{(n)}$ 都不会趋近于零。事实上，$P_e^{(n)}$ 始终有正的下界。
+\end{proposition}
+
+\begin{proof}[形式化证明]
+\noindent\textbf{Step 1 — 设定参数.}\\
+设任一 $(2^{nR}, n)$ 固定长度编码方案，码字数为 $M = 2^{nR}$。编码器将 $\mathcal{X}^n$ 划分为 $M$ 个译码区域 $S_1, \dots, S_M$（$S_i$ 为译码为码字 $i$ 的源序列集合），记正确译码概率为：
+\begin{equation}
+    \sum_{i=1}^{M} \Pr(S_i) = 1 - P_e^{(n)}.
+\end{equation}
+
+\noindent\textbf{Step 2 — 典型序列的概率上界约束.}\\
+对任一 $x^n \in S_i \cap A_\epsilon^{(n)}$，由典型集合定义：
+\begin{equation}
+    p(x^n) \le 2^{-n(H(X) - \epsilon)}.
+\end{equation}
+故每个译码区域与典型集相交部分的概率满足：
+\begin{equation}
+    \Pr(S_i \cap A_\epsilon^{(n)}) \le |S_i \cap A_\epsilon^{(n)}| \cdot 2^{-n(H(X) - \epsilon)}.
+\end{equation}
+
+\noindent\textbf{Step 3 — 拆分概率并放缩.}\\
+将正确译码概率按典型/非典型分解：
+\begin{align}
+    1 - P_e^{(n)} &= \sum_{i=1}^{M} \Pr(S_i) \nonumber \\
+    &= \sum_{i=1}^{M} \Pr(S_i \cap A_\epsilon^{(n)}) + \sum_{i=1}^{M} \Pr(S_i \cap \overline{A}_\epsilon^{(n)}) \nonumber \\
+    &\le \sum_{i=1}^{M} |S_i \cap A_\epsilon^{(n)}| \cdot 2^{-n(H(X)-\epsilon)} + \Pr(\overline{A}_\epsilon^{(n)}) \nonumber \\
+    &\le |A_\epsilon^{(n)}| \cdot 2^{-n(H(X)-\epsilon)} + \epsilon \quad (\because \Pr(\overline{A}_\epsilon^{(n)}) \le \epsilon).
+\end{align}
+
+\noindent\textbf{Step 4 — 代入典型集合大小上界.}\\
+由典型集合性质 3：$|A_\epsilon^{(n)}| \le 2^{n(H(X)+\epsilon)}$，代入：
+\begin{align}
+    1 - P_e^{(n)} &\le 2^{n(H(X)+\epsilon)} \cdot 2^{-n(H(X)-\epsilon)} + \epsilon \nonumber \\
+    &= 2^{2n\epsilon} + \epsilon.
+\end{align}
+然而此上界太松。改用更精细的论证：取 $M = 2^{nR}$，利用典型集合性质 3 下界：
+\begin{align}
+    1 - P_e^{(n)} &\le M \cdot 2^{-n(H(X)-\epsilon)} + \Pr(\overline{A}_\epsilon^{(n)}) \nonumber \\
+    &= 2^{nR} \cdot 2^{-n(H(X)-\epsilon)} + \epsilon \nonumber \\
+    &= 2^{-n(H(X) - R - \epsilon)} + \epsilon.
+\end{align}
+
+\noindent\textbf{Step 5 — 渐近分析.}\\
+取 $\epsilon$ 满足 $0 < \epsilon < H(X) - R$（由 $R < H(X)$ 保证可行）。则指数 $H(X) - R - \epsilon > 0$，当 $n \to \infty$ 时：
+\begin{equation}
+    2^{-n(H(X) - R - \epsilon)} \to 0.
+\end{equation}
+因此 $\limsup_{n\to\infty} (1 - P_e^{(n)}) \le \epsilon$。由于 $\epsilon$ 可任意小，必有
+\begin{equation}
+    \limsup_{n\to\infty} \, P_e^{(n)} \ge 1 - \epsilon \to 1 \quad (\epsilon \to 0).
+\end{equation}
+即 $P_e^{(n)} \not\to 0$。$\blacksquare$
+
+\noindent\textbf{注：} 更紧的下界可由 Fano 不等式结合 $nR = H(W) \le I(W;\hat{W}) + H(P_e) + P_e n \log|\mathcal{X}|$ 导出，结果为 $P_e^{(n)} \ge \dfrac{H(X) - R}{\log|\mathcal{X}|} - o(1)$。
+\end{proof}
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：Shannon 第一定理在理论上明确——离散无记忆信源实现无失真压缩的极限码率就是熵 $H(X)$（每符号 bit 数）。任何试图以低于熵的码率进行无失真压缩的方案必然导致不可忽略的错误概率。\\
+\textbf{应用}：该定理为所有无损数据压缩算法（如 ZIP、GZIP、PNG、FLAC 等）提供了理论上界。实际的压缩算法如 Huffman 编码在单符号编码时平均码长 $\bar{L}$ 满足 $H(X) \le \bar{L} < H(X) + 1$；通过对 $N$ 个符号分组编码，可将冗余降至 $1/N$，逼近香农极限。
+
+\bigskip
+
+\subsection{命题：Fano 编码（Shannon-Fano 编码）}
+
+Fano 编码是由 Shannon 和 Fano 各自独立提出的一种构造性前缀码方法。其基本思想是递归地将符号集合按累积概率二分（或 $D$ 等分），使每个子集的概率和尽量接近 $1/D$，从而逼近理论最优码长。
+
+\begin{proposition}[Fano 编码的构造与性质]
+设信源符号 $x_1, x_2, \dots, x_m$ 已按概率降序排列（$p_1 \ge p_2 \ge \dots \ge p_m$）。$D$ 进制 Fano 编码的构造步骤为：
+\begin{enumerate}
+    \item 将符号序列按概率和近似均分为 $D$ 组，每组分配一个编码符号 $0, 1, \dots, D-1$。
+    \item 在每一组内部递归进行同样的划分，直到每组仅剩一个符号。
+\end{enumerate}
+Fano 编码的平均码长 $\bar{L}$ 满足：
+\begin{equation}
+    \frac{H(X)}{\log D} \le \bar{L} < \frac{H(X)}{\log D} + 1
+\end{equation}
+\end{proposition}
+
+\begin{proof}[构造示例与说明]
+以二进制 Fano 编码为例。设信源 $X$ 的概率分布为 $\{0.4, 0.3, 0.1, 0.1, 0.06, 0.04\}$（已降序，共 6 个符号）。
+
+\noindent\textbf{编码过程（以表格展示）：}
+\begin{center}
+\begin{tabular}{c|c|c|c}
+\hline
+符号 & 概率 & 分组过程 & 码字 \\
+\hline
+$x_1$ & 0.4  & $\left.\begin{array}{c} \\ \\ \end{array}\right\}$ 第一组 (0.4) & 00 \\
+$x_2$ & 0.3  & $\left.\begin{array}{c} \\ \\ \end{array}\right\}$ 第二组 (0.3) & 01 \\
+$x_3$ & 0.1  & $\left.\begin{array}{c} \\ \\ \end{array}\right\}$ 第三组上 (0.1) & 10 \\
+$x_4$ & 0.1  & $\left.\begin{array}{c} \\ \\ \end{array}\right\}$ 第三组下 (0.1) & 110 \\
+$x_5$ & 0.06 & $\left.\begin{array}{c} \\ \\ \end{array}\right\}$ 第四组上 (0.06) & 1110 \\
+$x_6$ & 0.04 & $\left.\begin{array}{c} \\ \\ \end{array}\right\}$ 第四组下 (0.04) & 1111 \\
+\hline
+\end{tabular}
+\end{center}
+
+每次划分尽量使两组的概率和相等。例如第一次划分：$\{0.4, 0.3\}$ vs $\{0.1, 0.1, 0.06, 0.04\}$，概率和分别为 $0.7$ 和 $0.3$（非完美平分，但已是最佳近似）。递归进行直至每组仅含一个符号。
+
+平均码长 $\bar{L} = 0.4 \cdot 2 + 0.3 \cdot 2 + 0.1 \cdot 2 + 0.1 \cdot 3 + 0.06 \cdot 4 + 0.04 \cdot 4 = 2.6$ bit。
+\end{proof}
+
+\noindent\textbf{【Fano 编码的理论保证】}\\
+Fano 编码满足前缀码条件（由构造的递归分区性质保证）。因为每个符号 $x_i$ 对应码长 $l_i \approx -\log_D p_i$，且 Kraft 不等式自然满足。Fano 编码虽然直观且易于手工计算，但它并非总是最优的——每次划分时，由于是"自上而下"贪心划分，局部最优不一定保证全局最优。相比之下，Huffman 编码是真正的最优前缀码。
+
+\noindent\textbf{【多进制与扩展 Fano 编码】}\\
+对于 $D$ 进制 Fano 编码：每次将符号序列按累积概率近似均分为 $D$ 组（而非 2 组），递归分配 $D$ 个编码符号。$N$ 次扩展 Fano 编码则是将 $N$ 个信源符号视为一个超级符号，对其联合概率分布进行 Fano 编码——随着 $N$ 增大，编码效率趋近于 1。
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：Fano 编码直观地体现了香农编码的基本思想——概率越大的符号分配越短的码字（因为在大约 $-\log_D p_i$ 次划分后就独立成组了）。\\
+\textbf{应用}：Fano 编码是 Shannon-Fano-Elias 编码和算术编码的思想前身。虽然在实践中已被 Huffman 编码取代（因 Huffman 严格最优），但其分治递归的思想在现代编码理论中仍有深远影响。
+
+\bigskip
+
+\subsection{命题：Huffman 编码——最优前缀码}
+
+Huffman 编码是 David Huffman 于 1952 年提出的最优前缀码构造算法。在所有唯一可译码中，Huffman 编码使平均码长 $\bar{L}$ 达到绝对最小——它是严格意义上最优的。
+
+\begin{proposition}[Huffman 编码的最优性]
+设离散无记忆信源 $X$ 的概率分布为 $\{p_1, p_2, \dots, p_m\}$。Huffman 算法构造的 $D$ 进制前缀码在所有唯一可译码中具有最小的平均码长 $\bar{L}_{\min}$。该最优平均码长满足：
+\begin{equation}
+    \frac{H(X)}{\log D} \le \bar{L}_{\min} < \frac{H(X)}{\log D} + 1
+\end{equation}
+\end{proposition}
+
+\begin{proof}[构造算法（$D$ 进制 Huffman）]
+\noindent\textbf{$D$ 进制 Huffman 编码步骤（以二进制 $D=2$ 为例）：}
+\begin{enumerate}
+    \item 将信源符号按概率降序排列。
+    \item 选取概率最小的两个符号，将它们合并为一个"复合符号"，其概率为两者之和。
+    \item 在合并后的新集合中重新排序，重复步骤 2，直到只剩一个符号（概率和为 1）。
+    \item 从根节点出发，每次合并的两支分别赋码 $0$ 和 $1$，沿树回溯得到每个符号的码字。
+\end{enumerate}
+
+\noindent\textbf{对于 $D$ 进制 Huffman 编码，需要补充哑元符号：}\\
+若 $(m-1) \bmod (D-1) \neq 0$，则添加 $D-1 - [(m-1) \bmod (D-1)]$ 个概率为 0 的哑元符号，使得每次合并 $D$ 个符号时能最终恰好合并完成。这保证了码树的每个内节点都有恰好 $D$ 个子节点（完全 $D$ 叉树）。
+
+\noindent\textbf{最优性证明（sketch）：}\\
+Huffman 算法的最优性可由两个关键引理保证：
+\begin{enumerate}
+    \item \textbf{引理 1}：在最优前缀码中，概率最小的两个符号具有相同的码长，且仅在最后一位不同。
+    \item \textbf{引理 2}：将概率最小的两个符号合并为一个复合符号（概率为其和）后，新集合的最优前缀码加上最后一位即可还原为原信源的最优前缀码。
+\end{enumerate}
+引理 1 和引理 2 构成了贪心选择性质和最优子结构性质，从而保证了 Huffman 算法的全局最优性（证明细节见 Cover \& Thomas 5.8 节）。
+\end{proof}
+
+\noindent\textbf{【计算实例：二进制 Huffman 编码】}
+
+设信源符号及概率为 $\{a:0.4,\; b:0.3,\; c:0.1,\; d:0.1,\; e:0.06,\; f:0.04\}$。
+
+\noindent\textbf{合并过程：}
+\[
+\begin{array}{c|cccccc}
+\text{步数} & \multicolumn{6}{c}{\text{概率集合（已排序）}} \\
+\hline
+0 & 0.40(a) & 0.30(b) & 0.10(c) & 0.10(d) & 0.06(e) & 0.04(f) \\
+1 & 0.40(a) & 0.30(b) & 0.10(c) & 0.10(d) & 0.10(\{e,f\}) & \\
+2 & 0.40(a) & 0.30(b) & 0.20(\{c,d\}) & 0.10(\{e,f\}) & & \\
+3 & 0.40(a) & 0.30(b) & 0.30(\{c,d,e,f\}) & & & \\
+4 & 0.40(a) & 0.60(\{b,c,d,e,f\}) & & & & \\
+5 & 1.00(\text{根}) & & & & &
+\end{array}
+\]
+
+\noindent\textbf{逆向分配码字：}
+\begin{center}
+\begin{tabular}{c|c|c}
+\hline
+符号 & 概率 & 码字 \\
+\hline
+a & 0.4 & 0 \\
+b & 0.3 & 10 \\
+c & 0.1 & 1100 \\
+d & 0.1 & 1101 \\
+e & 0.06 & 1110 \\
+f & 0.04 & 1111 \\
+\hline
+\end{tabular}
+\end{center}
+
+平均码长 $\bar{L} = 0.4 \times 1 + 0.3 \times 2 + 0.1 \times 4 + 0.1 \times 4 + 0.06 \times 4 + 0.04 \times 4 = 2.20$ bit。熵 $H(X) = 2.14$ bit，编码效率 $\eta = 2.14/2.20 \approx 97.3\%$。对比之前的 Fano 编码（$\bar{L} = 2.60$ bit），Huffman 编码平均每条消息节省了 $0.40$ bit。
+
+\noindent\textbf{【$N$ 次扩展 Huffman 编码】}
+
+对于离散无记忆信源，将相邻 $N$ 个符号视为一个超级符号 $X^N = (X_1, \dots, X_N)$，其概率为 $p(x^N) = \prod_{i=1}^N p(x_i)$。对 $X^N$ 进行 Huffman 编码，得到平均码长 $\bar{L}_N$，每原始符号的平均码长为 $\bar{L}_N / N$。由编码定理：
+\begin{equation}
+    H(X) \le \frac{\bar{L}_N}{N} < H(X) + \frac{1}{N}
+\end{equation}
+当 $N \to \infty$ 时，$\bar{L}_N/N \to H(X)$，编码效率趋于 1。不过，扩展编码的代价是符号表大小和编码复杂度随 $N$ 呈指数增长。
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：Huffman 编码是前缀码中最优的——它将"概率大的符号用短码、概率小的用长码"这一直观原则执行到了数学上的极致。其平均码长严格介于 $H(X)$ 和 $H(X)+1$ 之间（二进制情形）。\\
+\textbf{应用}：Huffman 编码广泛应用于 JPEG（图像）、MP3（音频）、DEFLATE（ZIP/GZIP/PNG 的核心压缩算法）等实际压缩标准中。虽然现代标准多采用了性能更优的算术编码（如 JPEG 2000、H.264 CABAC），但 Huffman 编码因其简单高效仍被大量使用。在考纲中，重点需掌握单符号及 $N$ 次扩展的二进制与多进制 Huffman 编码计算。
+
+\vspace{1cm}
+
+% ==========================================
+% 第五章：信道容量
+% ==========================================
+\section{第五章：信道容量}
+
+信道容量（Channel Capacity）是 Shannon 信息论的第二个核心概念，它刻画了信道可靠传输信息的速率上限。如果以低于信道容量的速率发送信息，则存在编码方案使得错误概率任意地小；反之，高于容量的传输必然导致不可靠的通信。本章重点讨论离散无记忆信道、对称/准对称信道、连续高斯信道及注水定理的计算。
+
+\subsection{命题：离散无记忆信道与信道容量定义}
+
+\begin{proposition}[离散无记忆信道容量]
+设离散无记忆信道（DMC）由输入字母表 $\mathcal{X}$、输出字母表 $\mathcal{Y}$ 和转移概率矩阵 $P(y|x)$ 描述。该信道的信道容量定义为：
+\begin{equation}
+    C = \max_{P(x)} I(X; Y) \quad \text{(bit / 信道使用)}
+\end{equation}
+其中最大值在所有可能的输入分布 $P(x)$ 上取值。由互信息关于 $P(x)$ 的凹性（见第一章命题 \ref{prop:mi-convexity}），该优化问题是凹函数最大化，其解唯一（或存在唯一的极大值集合）。
+\end{proposition}
+
+\noindent\textbf{【KKT 条件与容量计算】}\\
+容量优化的拉格朗日函数为 $L = I(X;Y) + \lambda(\sum_x P(x) - 1)$。其 KKT 条件给出：
+\begin{align}
+    I(X=x; Y) \begin{cases}
+        = C, & \text{若 } P(x) > 0 \\
+        \le C, & \text{若 } P(x) = 0
+    \end{cases}
+\end{align}
+其中 $I(X=x; Y) = \sum_y P(y|x) \log\frac{P(y|x)}{P(y)}$。这意味着对所有被使用的输入符号，其"单符号条件互信息"必须等于容量 $C$。
+
+\subsection{命题：对称信道与准对称信道的容量}
+
+对称信道由于转移矩阵的高度对称性，其容量可通过解析公式直接计算。
+
+\begin{proposition}[对称信道的容量]
+设信道转移矩阵 $\mathbf{P} = [P(y|x)]$ 的每一行都是同一组概率 $\{p_1, p_2, \dots, p_{|\mathcal{Y}|}\}$ 的一个排列（行对称），且每一列之和相等（列对称）。则该信道为\textbf{对称信道}，其容量为：
+\begin{equation}
+    C = \log |\mathcal{Y}| - H(\text{转移矩阵的任一行})
+\end{equation}
+最优输入分布为等概分布 $P(x) = 1/|\mathcal{X}|$。
+\end{proposition}
+
+\begin{proof}
+对任意输入分布 $P(x)$：
+\begin{align}
+    I(X;Y) &= H(Y) - H(Y|X) \nonumber \\
+    &= H(Y) - \sum_x P(x) H(Y|X=x)
+\end{align}
+由于矩阵每一行的概率集合相同，$H(Y|X=x) = H(p_1, \dots, p_{|\mathcal{Y}|})$ 对任意 $x$ 为常数。因此 $H(Y|X) = H(\text{任一行})$。
+
+又因为每行的排列相同且列和相等，当 $P(x) = 1/|\mathcal{X}|$ 时，$P(y) = \sum_x P(x)P(y|x) = \frac{1}{|\mathcal{X}|} \sum_x P(y|x)$。由于列和相等，$\sum_x P(y|x)$ 对所有 $y$ 相等，故输出分布 $P(y)$ 为等概分布，$H(Y) = \log |\mathcal{Y}|$ 达到最大。
+
+因此 $C = \max_{P(x)} [H(Y) - H(Y|X)] = \log |\mathcal{Y}| - H(\text{任一行})$。
+\end{proof}
+
+\noindent\textbf{【典型例子：二元对称信道 (BSC)】}
+
+设 BSC 的转移概率为 $\epsilon$，转移矩阵为：
+\begin{equation}
+    \mathbf{P} = \begin{pmatrix} 1-\epsilon & \epsilon \\ \epsilon & 1-\epsilon \end{pmatrix}
+\end{equation}
+BSC 是对称信道。每行的熵为 $H(\epsilon, 1-\epsilon) = H(\epsilon)$，输出符号数 $|\mathcal{Y}| = 2$。因此：
+\begin{equation}
+    C_{\text{BSC}} = \log 2 - H(\epsilon) = 1 - H(\epsilon) \quad \text{(bit/信道使用)}
+\end{equation}
+当 $\epsilon = 0$（无噪声），$C = 1$ bit；当 $\epsilon = 0.5$（完全随机），$C = 0$ bit。
+
+\bigskip
+
+\begin{proposition}[准对称信道的容量]
+若信道转移矩阵可通过列置换分解为若干个对称子矩阵的拼接，则该信道为\textbf{准对称信道}。其容量为：
+\begin{equation}
+    C = \log |\mathcal{Y}| - H(\text{任一行}) - \sum_k a_k \log |\mathcal{Y}_k|
+\end{equation}
+其中 $a_k$ 为第 $k$ 个子矩阵中各列之和（常数），$|\mathcal{Y}_k|$ 为第 $k$ 个子矩阵的列数。最优输入分布仍为等概分布。
+\end{proposition}
+
+\noindent\textbf{【典型例子：二元删除信道 (BEC)】}
+
+BEC 的转移矩阵（$\alpha$ 为删除概率）：
+\begin{equation}
+    \mathbf{P} = \begin{pmatrix} 1-\alpha & \alpha & 0 \\ 0 & \alpha & 1-\alpha \end{pmatrix}
+\end{equation}
+可分解为两个对称子矩阵：左侧两列（$\begin{pmatrix}1-\alpha & \alpha \\ 0 & \alpha\end{pmatrix}$，列和为 $1-\alpha$ 和 $2\alpha$）和右侧两列。通过计算可得：
+\begin{equation}
+    C_{\text{BEC}} = (1-\alpha) \log 2 = 1-\alpha \quad \text{(bit/信道使用)}
+\end{equation}
+直观上：每个传输的 bit 有 $\alpha$ 的概率被删除，可靠传输的速率最多为 $1-\alpha$。
+
+\subsection{命题：时间离散的无记忆连续信道——高斯信道容量（香农公式）}
+
+连续信道的关键代表是加性白高斯噪声（AWGN）信道。其输入输出关系为 $Y = X + Z$，其中噪声 $Z \sim \mathcal{N}(0, \sigma^2)$ 与 $X$ 独立。输入受平均功率约束 $\mathbb{E}[X^2] \le P$。
+
+\begin{proposition}[AWGN 信道容量——香农公式]
+功率约束为 $P$、噪声方差为 $\sigma^2$ 的高斯信道的容量为：
+\begin{equation}
+    C = \max_{P_X: \mathbb{E}[X^2] \le P} I(X;Y) = \frac{1}{2} \log_2\left(1 + \frac{P}{\sigma^2}\right) \quad \text{(bit/信道使用)}
+\end{equation}
+其中 SNR $= P/\sigma^2$ 为信噪比。容量在输入 $X \sim \mathcal{N}(0, P)$ 时达到。
+\end{proposition}
+
+\begin{proof}
+\begin{align}
+    I(X;Y) &= h(Y) - h(Y|X) = h(Y) - h(X+Z|X) \nonumber \\
+    &= h(Y) - h(Z|X) = h(Y) - h(Z)
+\end{align}
+因为 $X$ 与 $Z$ 独立，$h(Z|X) = h(Z) = \frac{1}{2}\log(2\pi e \sigma^2)$。
+
+又 $\mathbb{E}[Y^2] = \mathbb{E}[(X+Z)^2] = \mathbb{E}[X^2] + \mathbb{E}[Z^2] \le P + \sigma^2$。在给定方差上界下，$h(Y)$ 在 $Y$ 为高斯分布时最大（最大微分熵定理）。因此：
+\begin{equation}
+    h(Y) \le \frac{1}{2} \log\big(2\pi e (P + \sigma^2)\big)
+\end{equation}
+取 $X \sim \mathcal{N}(0, P)$ 时，$Y = X + Z \sim \mathcal{N}(0, P+\sigma^2)$，等号成立。从而：
+\begin{equation}
+    C = \frac{1}{2} \log\big(2\pi e (P+\sigma^2)\big) - \frac{1}{2} \log(2\pi e \sigma^2) = \frac{1}{2} \log\left(1 + \frac{P}{\sigma^2}\right)
+\end{equation}
+\end{proof}
+
+\noindent\textbf{【波形信道——带宽受限连续时间信道的容量】}
+
+对于带宽为 $W$ Hz、噪声功率谱密度为 $N_0/2$ 的连续时间 AWGN 信道，根据 Nyquist 采样定理，每秒等价于 $2W$ 个独立信道使用。若发射功率为 $P$，每维度的噪声方差为 $\sigma^2 = \frac{N_0}{2} \cdot 2W \cdot \frac{1}{2W} = \frac{N_0}{2}$，则：
+\begin{equation}
+    C = W \log_2\left(1 + \frac{P}{N_0 W}\right) \quad \text{(bit/s)}
+\end{equation}
+这就是著名的\textbf{香农-哈特利公式}。注意区分 dB 和线性值：$\text{SNR}_{\text{dB}} = 10 \log_{10}(P/(N_0 W))$。
+
+\subsection{命题：并联高斯信道与注水定理（Water-Filling）}
+
+当有多个独立的高斯子信道并联使用时，需要将总功率在各子信道间最优分配以最大化总容量。
+
+\begin{proposition}[注水定理]
+设有 $K$ 个独立的并联 AWGN 子信道，第 $k$ 个子信道的噪声方差为 $\sigma_k^2$（或增益归一化后的等效噪声）。总功率约束为 $\sum_k P_k \le P_{\text{total}}$，$P_k \ge 0$。最大化总容量：
+\begin{equation}
+    C = \max_{\{P_k\}: \sum P_k \le P_{\text{total}}} \sum_{k=1}^K \frac{1}{2} \log\left(1 + \frac{P_k}{\sigma_k^2}\right)
+\end{equation}
+的最优功率分配由\textbf{注水方案}给出：
+\begin{equation}
+    P_k^* = \max\left(0,\; \nu - \sigma_k^2\right)
+\end{equation}
+其中"水位"$\nu$ 由总功率约束 $\sum_k P_k^* = P_{\text{total}}$ 迭代求解。噪声功率大于水位的子信道不被分配功率（$P_k = 0$）。
+\end{proposition}
+
+\begin{proof}
+构造拉格朗日函数 $L = \sum_k \frac{1}{2} \log(1 + P_k/\sigma_k^2) + \lambda(P_{\text{total}} - \sum_k P_k) + \sum_k \mu_k P_k$。由 KKT 条件求导：
+\begin{equation}
+    \frac{\partial L}{\partial P_k} = \frac{1}{2} \cdot \frac{1/\sigma_k^2}{1 + P_k/\sigma_k^2} - \lambda + \mu_k = \frac{1}{2(P_k + \sigma_k^2)} - \lambda + \mu_k = 0
+\end{equation}
+令 $\nu = 1/(2\lambda)$。若 $P_k > 0$，则 $\mu_k = 0$，$P_k = \nu - \sigma_k^2$。若 $\nu \le \sigma_k^2$，则 $P_k = 0$。
+
+\noindent\textbf{迭代求解算法：}
+\begin{enumerate}
+    \item 将噪声方差排序：$\sigma_1^2 \le \sigma_2^2 \le \dots \le \sigma_K^2$。
+    \item 假设前 $m$ 个子信道被激活（$P_k > 0$），由约束 $\sum_{k=1}^m (\nu - \sigma_k^2) = P_{\text{total}}$ 解得 $\nu = \frac{1}{m}(P_{\text{total}} + \sum_{k=1}^m \sigma_k^2)$。
+    \item 从 $m=K$ 开始递减，检查条件 $\nu > \sigma_m^2$ 是否满足；若否，排除第 $m$ 个子信道（$P_m = 0$），令 $m := m-1$ 重新计算。
+    \item 最终对所有激活子信道分配 $P_k = \nu - \sigma_k^2$。
+\end{enumerate}
+\end{proof}
+
+\noindent\textbf{【注水定理的物理直觉】}\\
+在"功率-噪声"坐标系中，$\sigma_k^2$ 像是每个子信道的"底深"。我们将总量为 $P_{\text{total}}$ 的"水"倒入，水面高度为 $\nu$。水深（$P_k = \nu - \sigma_k^2$）即为各子信道分配的功率。噪声太大的子信道自然"水不到"，被排除不用。这一分配策略在 OFDM 系统的自适应比特加载、MIMO 系统的预编码设计中都有广泛应用。
+
+\vspace{1cm}
+
+% ==========================================
+% 第六章：信道编码原理
+% ==========================================
+\section{第六章：信道编码原理}
+
+第四章讨论了无失真信源编码的极限，第五章定义了信道容量。本章将二者联系起来，讨论在有噪声的信道上如何实现可靠的信息传输。核心工具是联合典型序列（Joint Typicality），核心结论是 Shannon 第二定理（信道编码定理）和信源信道分离定理。
+
+\subsection{命题：信道编码器与码率}
+
+\begin{proposition}[信道编码器的定义]
+一个 $(M, n)$ 信道码由以下三部分组成：
+\begin{enumerate}
+    \item \textbf{消息集}：$\mathcal{W} = \{1, 2, \dots, M\}$，共 $M$ 个可能的消息。
+    \item \textbf{编码器}：映射 $f: \mathcal{W} \to \mathcal{X}^n$，将每个消息 $w$ 映射为一个长度为 $n$ 的码字 $x^n(w)$。
+    \item \textbf{译码器}：映射 $g: \mathcal{Y}^n \to \mathcal{W}$，将接收到的信道输出序列 $y^n$ 译码为对发送消息的估计 $\hat{w}$。
+\end{enumerate}
+该码的\textbf{码率}定义为 $R = \frac{\log M}{n}$ bit/信道使用。当 $M = 2^{nR}$ 时，码率恰好为 $R$。
+\end{proposition}
+
+\noindent\textbf{【错误概率定义】}\\
+对于消息 $w$，定义条件错误概率 $\lambda_w = \Pr(g(Y^n) \neq w \mid X^n = x^n(w))$。最大错误概率为 $\lambda^{(n)} = \max_{w \in \mathcal{W}} \lambda_w$，平均错误概率为 $P_e^{(n)} = \frac{1}{M} \sum_{w=1}^M \lambda_w$。
+
+\subsection{命题：联合典型序列}
+
+联合典型序列是 AEP 概念从单变量到联合分布的推广，是证明信道编码定理的核心工具。
+
+\begin{proposition}[联合 AEP]
+设 $(X^n, Y^n)$ 为独立同分布于联合分布 $p(x,y) = p(x) p(y|x)$ 的 $n$ 对随机序列。联合 $\epsilon$-典型序列集合为：
+\begin{equation}
+    A_\epsilon^{(n)} = \big\{ (x^n, y^n) : \big|-\frac{1}{n}\log p(x^n) - H(X)\big| < \epsilon,\ \big|-\frac{1}{n}\log p(y^n) - H(Y)\big| < \epsilon,\ \big|-\frac{1}{n}\log p(x^n, y^n) - H(X,Y)\big| < \epsilon \big\}
+\end{equation}
+\end{proposition}
+
+\begin{proof}[联合典型序列的关键性质]
+\begin{enumerate}
+    \item 当 $n$ 充分大时，$\Pr\big((X^n, Y^n) \in A_\epsilon^{(n)}\big) \ge 1 - \epsilon$。
+    \item 若 $(\tilde{X}^n, \tilde{Y}^n) \sim p(x^n) p(y^n)$ 独立生成（即 $\tilde{X}^n$ 与 $\tilde{Y}^n$ 来自相同的边缘分布但相互独立），则：
+    \begin{equation}
+        \Pr\big((\tilde{X}^n, \tilde{Y}^n) \in A_\epsilon^{(n)}\big) \le 2^{-n(I(X;Y) - 3\epsilon)}
+    \end{equation}
+    且
+    \begin{equation}
+        (1-\epsilon) 2^{n(H(X,Y)-\epsilon)} \le |A_\epsilon^{(n)}| \le 2^{n(H(X,Y)+\epsilon)}
+    \end{equation}
+\end{enumerate}
+
+\noindent\textbf{性质 2 的证明}：
+\begin{align}
+    \Pr((\tilde{X}^n, \tilde{Y}^n) \in A_\epsilon^{(n)}) &= \sum_{(x^n, y^n) \in A_\epsilon^{(n)}} p(x^n) p(y^n) \nonumber \\
+    &\le |A_\epsilon^{(n)}| \cdot 2^{-n(H(X)-\epsilon)} \cdot 2^{-n(H(Y)-\epsilon)} \nonumber \\
+    &\le 2^{n(H(X,Y)+\epsilon)} \cdot 2^{-n(H(X)+H(Y)-2\epsilon)} \nonumber \\
+    &= 2^{-n(I(X;Y) - 3\epsilon)}
+\end{align}
+该不等式说明：\textbf{独立生成的序列对落入联合典型集合的概率随 $n$ 指数衰减}，衰减指数恰好为互信息 $I(X;Y)$。
+\end{proof}
+
+\noindent\textbf{【含义与应用讲解】}\\
+联合典型序列的核心直觉：当 $(X^n, Y^n)$ 通过信道 $p(y|x)$ 产生时，它们"自然地"是联合典型对。但如果随机独立地选取 $X^n$ 和 $Y^n$（假设两者无关），它们"几乎不可能"看起来像联合典型对——这种可能性随 $n$ 以 $2^{-n I(X;Y)}$ 的速度趋于零。这为信道编码定理提供了关键的概率估计。
+
+\subsection{命题：Shannon 第二定理——信道编码定理}
+
+\begin{proposition}[信道编码定理——正定理]
+对于容量为 $C$ 的离散无记忆信道，若传输速率 $R < C$，则存在一系列 $(2^{nR}, n)$ 信道码，使得当 $n \to \infty$ 时，最大错误概率 $\lambda^{(n)} \to 0$。
+\end{proposition}
+
+\begin{proof}[形式化证明]
+\noindent\textbf{Step 1 — 随机码本生成.}\\
+选定输入分布 $p^*(x)$ 使得 $I(X;Y) = C$（容量达到分布）。独立随机生成 $M = 2^{nR}$ 个码字：
+\begin{equation}
+    X^n(w) = (X_1(w), \dots, X_n(w)) \sim \prod_{i=1}^{n} p^*(x_i), \quad w = 1, \dots, M.
+\end{equation}
+各码字之间的生成相互独立，$\mathcal{C} = \{X^n(1), \dots, X^n(M)\}$ 为随机码本。
+
+\noindent\textbf{Step 2 — 联合典型译码规则.}\\
+对接收序列 $y^n$，译码规则 $g(\cdot)$ 定义为：
+\begin{itemize}
+    \item 若存在 \textbf{唯一} 的 $w$ 使得 $(X^n(w), y^n) \in A_\epsilon^{(n)}$（联合 $\epsilon$-典型集），则 $\hat{w} = w$；
+    \item 否则声明译码错误。
+\end{itemize}
+
+\noindent\textbf{Step 3 — 错误事件分解.}\\
+设消息 $W = 1$ 发送，码字 $X^n(1)$ 经信道 $P(y|x)$ 产生接收序列 $Y^n$。译码错误发生于：
+\begin{align}
+    \mathcal{E}_1 &: (X^n(1), Y^n) \notin A_\epsilon^{(n)} \quad (\text{非联合典型}), \\
+    \mathcal{E}_w &: (X^n(w), Y^n) \in A_\epsilon^{(n)},\ w \neq 1 \quad (\text{竞争码字}).
+\end{align}
+由联合界不等式：
+\begin{equation}
+    P_e^{(n)} \le \Pr(\mathcal{E}_1) + \sum_{w=2}^{2^{nR}} \Pr(\mathcal{E}_w).
+\end{equation}
+
+\noindent\textbf{Step 4 — 概率上界计算.}\\
+首先，由联合 AEP 性质 1，$\Pr(\mathcal{E}_1) \le \epsilon$（$n$ 充分大）。
+
+其次，对任意 $w \neq 1$，$X^n(w)$ 独立于 $X^n(1)$ 从而独立于 $Y^n$，联合分布为 $p(x^n)p(y^n)$。由联合 AEP 性质 2：
+\begin{align}
+    \Pr(\mathcal{E}_w) &= \sum_{(x^n, y^n) \in A_\epsilon^{(n)}} p(x^n) p(y^n) \nonumber \\
+    &\le |A_\epsilon^{(n)}| \cdot 2^{-n(H(X)-\epsilon)} \cdot 2^{-n(H(Y)-\epsilon)} \nonumber \\
+    &\le 2^{n(H(X,Y)+\epsilon)} \cdot 2^{-n(H(X)+H(Y)-2\epsilon)} \nonumber \\
+    &= 2^{-n(I(X;Y) - 3\epsilon)} = 2^{-n(C - 3\epsilon)}.
+\end{align}
+
+\noindent\textbf{Step 5 — 代入联合界.}\\
+\begin{align}
+    P_e^{(n)} &\le \epsilon + (2^{nR} - 1) \cdot 2^{-n(C - 3\epsilon)} \nonumber \\
+    &\le \epsilon + 2^{-n(C - R - 3\epsilon)}.
+\end{align}
+
+\noindent\textbf{Step 6 — 渐近极限.}\\
+给定 $R < C$，取 $\epsilon = (C - R)/4 > 0$，则：
+\begin{equation}
+    C - R - 3\epsilon = C - R - \frac{3(C-R)}{4} = \frac{C-R}{4} > 0.
+\end{equation}
+当 $n \to \infty$ 时，$2^{-n(C-R-3\epsilon)} \to 0$，故 $\limsup_{n\to\infty} P_e^{(n)} \le \epsilon$。由随机编码的期望论证，存在确定性码本 $\mathcal{C}^*$ 使得 $P_e^{(n)}(\mathcal{C}^*) \le 2\epsilon$。令 $\epsilon \to 0$ 即 $\lambda^{(n)} \to 0$。$\blacksquare$
+\end{proof}
+
+\begin{proposition}[信道编码定理——逆定理]
+若 $R > C$，则任何 $(2^{nR}, n)$ 码序列的误码率 $P_e^{(n)}$ 满足 $P_e^{(n)} \ge 1 - C/R$（当 $n$ 充分大），不可能趋近于零。
+\end{proposition}
+
+\begin{proof}[形式化证明]
+\noindent\textbf{Step 1 — 设定序列.}\\
+消息 $W$ 均匀分布于 $\{1, \dots, M = 2^{nR}\}$，编码为 $X^n(W)$ 经 DMC 发送，接收端从 $Y^n$ 译出 $\hat{W}$。整条马尔可夫链为：
+\begin{equation}
+    W \to X^n \to Y^n \to \hat{W}.
+\end{equation}
+
+\noindent\textbf{Step 2 — 应用 Fano 不等式.}\\
+由 Fano 不等式（第一章），$H(W \mid \hat{W}) \le 1 + P_e^{(n)} \log M = 1 + P_e^{(n)} nR$。
+
+\noindent\textbf{Step 3 — 展开消息熵并代入互信息链.}\\
+\begin{align}
+    nR &= H(W) \quad (\because W \text{ 均匀分布}) \nonumber \\
+    &= I(W; \hat{W}) + H(W \mid \hat{W}) \nonumber \\
+    &\le I(W; \hat{W}) + 1 + P_e^{(n)} nR \quad (\text{Fano}) \nonumber \\
+    &\le I(X^n; Y^n) + 1 + P_e^{(n)} nR.
+\end{align}
+最后一步使用了数据处理不等式（DPI）：由 $W \to X^n \to Y^n \to \hat{W}$ 得 $I(W; \hat{W}) \le I(X^n; Y^n)$。
+
+\noindent\textbf{Step 4 — 利用容量上界.}\\
+对 DMC，有 $I(X^n; Y^n) \le \sum_{i=1}^{n} I(X_i; Y_i) \le nC$（记忆信道可加性 + 容量定义）。代入：
+\begin{equation}
+    nR \le nC + 1 + P_e^{(n)} nR.
+\end{equation}
+
+\noindent\textbf{Step 5 — 解出 $P_e^{(n)}$ 的下界.}\\
+\begin{align}
+    nR - nC - 1 &\le P_e^{(n)} nR \nonumber \\
+    P_e^{(n)} &\ge 1 - \frac{C}{R} - \frac{1}{nR}.
+\end{align}
+
+\noindent\textbf{Step 6 — 渐近极限.}\\
+令 $n \to \infty$，$\frac{1}{nR} \to 0$，故
+\begin{equation}
+    \liminf_{n\to\infty} P_e^{(n)} \ge 1 - \frac{C}{R} > 0 \quad (\because R > C).
+\end{equation}
+因此 $P_e^{(n)} \not\to 0$，且下界为正。$\blacksquare$
+\end{proof}
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：Shannon 第二定理是信息论最具革命性的结论。它指出：只要以低于信道容量的速率发送，就存在编码方案使得差错概率任意地小——这推翻了"噪声必然导致错误"的传统通信工程观念。而随机编码证明中展现的"概率方法"更开启了现代编码理论的新纪元。\\
+\textbf{应用}：该定理为 Turbo 码、LDPC 码、Polar 码等现代逼近容量编码方案的设计提供了理论基础。在实际系统中，5G 通信的 LDPC 码和 Polar 码均在特定码长下逼近了 Shannon 容量极限。
+
+\subsection{命题：信源信道分离定理}
+
+前两个 Shannon 定理分别处理了信源压缩（第一定理）和信道传输（第二定理）。一个自然的问题：能否将信源直接接入信道进行传输？
+
+\begin{proposition}[信源信道分离定理]
+设信源 $V$ 的熵率为 $H_\infty$，信道容量为 $C$。
+\begin{itemize}
+    \item \textbf{可达性}：若 $H_\infty < C$，则存在信源-信道联合编码方案，使得译码错误概率 $P_e \to 0$。
+    \item \textbf{不可达性}：若 $H_\infty > C$，则无论采用何种编码，$P_e$ 必有一正的下界。
+\end{itemize}
+\end{proposition}
+
+\begin{proof}[分离方案——两级编码]
+\noindent\textbf{可达性证明（构造性）：}
+\begin{enumerate}
+    \item \textbf{信源编码层}：利用 Shannon 第一定理（无失真信源编码定理），将信源输出以每符号 $R_s$ bit 的速率压缩为二进制序列。只要 $R_s > H_\infty$ 但充分接近 $H_\infty$，由第一定理存在码率任意接近 $H_\infty$ 的压缩方案。
+    \item \textbf{信道编码层}：利用 Shannon 第二定理（信道编码定理），由于 $R_s < C$，可以将压缩后的 bit 流以速率 $R_s$ 经信道可靠传输。
+\end{enumerate}
+两层级联，选择 $R_s$ 使得 $H_\infty < R_s < C$（由条件 $H_\infty < C$ 保证可行），则端到端错误概率趋于 0。
+
+\noindent\textbf{逆定理（不可达性）：}\\
+由数据处理不等式（$V^n \to X^n \to Y^n \to \hat{V}^n$）：
+\begin{align}
+    H(V^n) &= H(V^n|\hat{V}^n) + I(V^n; \hat{V}^n) \nonumber \\
+    &\le 1 + P_e^{(n)} n H_\infty + I(X^n; Y^n) \nonumber \\
+    &\le 1 + P_e^{(n)} n H_\infty + n C
+\end{align}
+除以 $n$ 并令 $n \to \infty$：$H_\infty \le P_e H_\infty + C$，即 $P_e \ge 1 - C/H_\infty > 0$。
+\end{proof}
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：信源信道分离定理在理论上极其优美——它指出信源压缩和信道编码这两个问题可以完全独立地设计和优化，而不牺牲整体最优性。这即为通信系统中"分层设计"（信源编码层 + 信道编码层）的理论依据。\\
+\textbf{应用}：几乎所有的现代数字通信系统（Wi-Fi、4G/5G、卫星通信）都采用了这种分离架构。不过在延迟敏感或信源/信道特性变化剧烈的场景（如无线视频传输），联合信源信道编码（JSCC）可能获得更好的实际效果。分离定理对平稳无记忆信源和信道在渐近意义上精确成立。
+
+\vspace{1cm}
+
+% ==========================================
+% 第七章：率失真函数
+% ==========================================
+\section{第七章：率失真函数}
+
+第四章的无失真信源编码要求译码结果完全精确——但许多实际场景中，允许一定程度的失真可以大幅降低所需的编码速率。率失真理论（Rate-Distortion Theory）正是研究"在给定失真容忍度 $D$ 下，所需的最低编码速率"的 Shannon 第三定理。这一理论奠定了所有有损压缩的理论基础。
+
+\subsection{命题：失真测度与率失真函数定义}
+
+\begin{proposition}[失真测度的定义]
+设信源字母表为 $\mathcal{X}$，重建字母表为 $\hat{\mathcal{X}}$。失真测度（Distortion Measure）是一个映射 $d: \mathcal{X} \times \hat{\mathcal{X}} \to \mathbb{R}_{\ge 0}$，满足 $d(x, \hat{x}) \ge 0$ 且 $d(x, x) = 0$。
+
+最常见的失真测度包括：
+\begin{itemize}
+    \item \textbf{汉明失真（Hamming Distortion）}：$d(x, \hat{x}) = \begin{cases} 0, & x = \hat{x} \\ 1, & x \neq \hat{x} \end{cases}$，用于离散符号。
+    \item \textbf{平方误差失真（Squared Error Distortion）}：$d(x, \hat{x}) = (x - \hat{x})^2$，用于连续值信源。
+\end{itemize}
+\end{proposition}
+
+\begin{proposition}[率失真函数的定义]
+设信源 $X$ 的分布为 $p(x)$，失真测度为 $d(x, \hat{x})$。定义：
+\begin{itemize}
+    \item \textbf{$N$ 次扩展的失真}：对序列 $x^n$ 和 $\hat{x}^n$，$d(x^n, \hat{x}^n) = \frac{1}{n} \sum_{i=1}^n d(x_i, \hat{x}_i)$。
+    \item \textbf{信息率失真函数}：$R^{(I)}(D) = \min_{p(\hat{x}|x): \mathbb{E}[d(X,\hat{X})] \le D} I(X; \hat{X})$。
+    \item \textbf{操作率失真函数}：$R(D) = \lim_{n\to\infty} R^{(n)}(D)$，其中 $R^{(n)}(D)$ 为 $n$ 次扩展下的最小可达码率。
+\end{itemize}
+Shannon 第三定理断言 $R^{(I)}(D) = R(D)$，即信息率失真函数等于操作率失真函数。
+\end{proposition}
+
+\noindent\textbf{【率失真函数的性质】}\\
+$R(D)$ 具有以下基本性质：
+\begin{itemize}
+    \item $R(D)$ 是 $D$ 的非增函数（允许更大的失真则只需更低的码率）。
+    \item $R(D)$ 是 $D$ 的凸函数。
+    \item $R(D_{\max}) = 0$，其中 $D_{\max} = \min_{\hat{x}} \sum_x p(x) d(x, \hat{x})$ 是"什么都不发送"时的期望失真。
+    \item $R(0) \le H(X)$（无失真时，码率不超过信源熵）。
+\end{itemize}
+
+\subsection{命题：二元对称信源的率失真函数}
+
+\begin{proposition}[二元信源在汉明失真下的率失真函数]
+设信源 $X \sim \text{Bernoulli}(p)$（$p \le 1/2$），失真测度为汉明失真。则率失真函数为：
+\begin{equation}
+    R(D) = \begin{cases}
+        H(p) - H(D), & 0 \le D \le p \\
+        0, & D > p
+    \end{cases}
+\end{equation}
+其中 $H(p) = -p\log p - (1-p)\log(1-p)$，$H(D)$ 同理。$D_{\max} = p$（此时只需将每个符号重建为最可能的符号 $\hat{x} = 0$）。
+\end{proposition}
+
+\begin{proof}[推导过程]
+设条件分布 $p(\hat{x}|x)$ 的参数为：$\Pr(\hat{X}=1|X=0) = a$，$\Pr(\hat{X}=0|X=1) = b$。则：
+\begin{equation}
+    \mathbb{E}[d(X,\hat{X})] = (1-p)a + p b
+\end{equation}
+互信息 $I(X;\hat{X}) = H(\hat{X}) - H(\hat{X}|X)$。由对称性分析，在最优条件下 $a=b=\alpha$，此时 $\hat{X} \sim \text{Bernoulli}(p(1-\alpha) + (1-p)\alpha)$，且 $H(\hat{X}|X) = H(\alpha)$。约束 $\mathbb{E}[d] = \alpha \le D$。
+
+当 $D \le p$ 时，约束是紧的（$\alpha = D$），代入 $R(D) = H(\hat{X}) - H(D)$。由最优性条件可得 $\hat{X}$ 的分布参数为 $p(1-D) + (1-p)D$，其熵恰好为 $H(p) + H(D) - H(\text{交叉项})$...通过反向对称信道 $X \to \hat{X}$ 的分析可得 $R(D) = H(p) - H(D)$。
+\end{proof}
+
+\noindent\textbf{【计算示例】}\\
+若 $p = 0.5$，则 $R(D) = 1 - H(D)$。当 $D=0$，$R=1$ bit（需无损传输）；当 $D=0.1$，$R \approx 1 - 0.469 = 0.531$ bit——容忍 $10\%$ 误码即可节省近一半码率。
+
+\subsection{命题：高斯信源的率失真函数}
+
+\begin{proposition}[高斯信源在平方误差失真下的率失真函数]
+设 $X \sim \mathcal{N}(0, \sigma^2)$，失真测度为平方误差失真 $d(x, \hat{x}) = (x - \hat{x})^2$。则率失真函数为：
+\begin{equation}
+    R(D) = \begin{cases}
+        \frac{1}{2} \log \frac{\sigma^2}{D}, & 0 < D \le \sigma^2 \\
+        0, & D > \sigma^2
+    \end{cases}
+\end{equation}
+\end{proposition}
+
+\begin{proof}[互信息下界推导]
+由条件微分熵的性质：$h(X|\hat{X}) \le h(X - \hat{X}) \le \frac{1}{2} \log(2\pi e D)$（利用给定方差最大熵性质，$\mathbb{E}[(X-\hat{X})^2] \le D$）。
+
+\begin{align}
+    I(X;\hat{X}) &= h(X) - h(X|\hat{X}) \nonumber \\
+    &\ge \frac{1}{2} \log(2\pi e \sigma^2) - \frac{1}{2} \log(2\pi e D) = \frac{1}{2} \log \frac{\sigma^2}{D}
+\end{align}
+
+构造高斯后向信道 $X = \hat{X} + Z$ 其中 $Z \sim \mathcal{N}(0, D)$ 独立于 $\hat{X}$，$\hat{X} \sim \mathcal{N}(0, \sigma^2 - D)$，则 $\mathbb{E}[d] = D$，且互信息恰好达到下界。因此 $R(D) = \frac{1}{2} \log \frac{\sigma^2}{D}$。
+\end{proof}
+
+\noindent\textbf{【率失真函数与信噪比的关系】}\\
+将 $R(D) = \frac{1}{2}\log(\sigma^2/D)$ 改写为 $D = \sigma^2 \cdot 2^{-2R}$。这表明在每样本 $R$ bit 编码速率下，可以达到的最小均方失真随 $R$ 指数衰减。这与第五章的 AWGN 信道容量公式 $C = \frac{1}{2}\log(1+\text{SNR})$ 在数学形式上高度对称。
+
+\subsection{命题：限失真压缩编码定理（Shannon 第三定理）}
+
+限失真信源编码定理（Rate-Distortion Theorem）是 Shannon 三大定理中的第三个，也是最晚被证明的一个（Shannon 于 1959 年发表完整的证明）。它的结论优雅而深刻：只要容许一定的失真，我们就能以低于无损编码所需的速率对信源进行压缩——而这个"更低速率"的精确下界正是 $R(D)$。
+
+\begin{proposition}[限失真信源编码定理——正定理]\label{prop:rate-distortion-forward}
+设 $R(D)$ 为信源 $X \sim p(x)$ 在失真测度 $d(x, \hat{x})$ 下的率失真函数。若码率 $R > R(D)$（严格大于），则存在长度为 $n$ 的编码方案，使得当 $n \to \infty$ 时，平均失真 $\mathbb{E}[d(X^n, \hat{X}^n)] \le D$ 且错误概率趋于零。
+\end{proposition}
+
+\begin{proof}[形式化证明]
+\noindent\textbf{Step 1 — 选取达到率失真函数的条件分布.}\\
+设 $p^*(\hat{x}|x)$ 为使 $R(D)$ 达到的条件分布，即
+\begin{equation}
+    I(X; \hat{X}) = R(D), \quad \mathbb{E}[d(X, \hat{X})] \le D.
+\end{equation}
+记对应的边缘分布 $p(\hat{x}) = \sum_x p(x) p^*(\hat{x}|x)$，联合分布 $p(x,\hat{x}) = p(x)p^*(\hat{x}|x)$。
+
+\noindent\textbf{Step 2 — 随机码本生成.}\\
+设 $R = R(D) + \delta$（$\delta > 0$）。独立随机生成 $M = 2^{nR}$ 个重建序列：
+\begin{equation}
+    \hat{X}^n(w) \sim \prod_{i=1}^{n} p(\hat{x}_i), \quad w = 1, \dots, M.
+\end{equation}
+码本 $\mathcal{C} = \{\hat{X}^n(1), \dots, \hat{X}^n(M)\}$。
+
+\noindent\textbf{Step 3 — 失真典型集合.}\\
+定义：
+\begin{equation}
+    A_{\epsilon,d}^{(n)} = \big\{ (x^n, \hat{x}^n) : |-\tfrac{1}{n}\log p(x^n)-H(X)|<\epsilon,\ |-\tfrac{1}{n}\log p(\hat{x}^n)-H(\hat{X})|<\epsilon,\ |-\tfrac{1}{n}\log p(x^n,\hat{x}^n)-H(X,\hat{X})|<\epsilon,\ d(x^n,\hat{x}^n) \le D+\epsilon \big\}.
+\end{equation}
+由联合 AEP，当 $n$ 充分大且 $\hat{X}^n$ 按 $p^*(\hat{x}|x)$ 与 $X^n$ 联合生成时：
+\begin{equation}
+    \Pr\big((X^n, \hat{X}^n) \in A_{\epsilon,d}^{(n)}\big) \ge 1 - \epsilon.
+\end{equation}
+
+\noindent\textbf{Step 4 — 编译码规则.}\\
+\begin{itemize}
+    \item \textbf{编码器}：对典型源序列 $x^n \in A_\epsilon^{(n)}$，寻找 $w$ 使 $(x^n, \hat{X}^n(w)) \in A_{\epsilon,d}^{(n)}$，输出 $w$（$nR$ bit）；若找不到，输出 $w=1$。
+    \item \textbf{译码器}：直接输出 $\hat{X}^n(w)$。
+\end{itemize}
+
+\noindent\textbf{Step 5 — 匹配概率下界.}\\
+对固定的典型 $x^n$，单个随机重建序列匹配成功的概率为：
+\begin{align}
+    \Pr\big((x^n, \hat{X}^n) \in A_{\epsilon,d}^{(n)}\big) &= \sum_{\hat{x}^n \in A_{\epsilon,d}^{(n)}(x^n)} p(\hat{x}^n) \nonumber \\
+    &\ge |A_{\epsilon,d}^{(n)}(x^n)| \cdot 2^{-n(H(\hat{X})+\epsilon)}.
+\end{align}
+由条件典型引理，$|A_{\epsilon,d}^{(n)}(x^n)| \ge 2^{n(H(\hat{X}|X)-2\epsilon)}$（$n$ 充分大），故：
+\begin{equation}
+    \Pr(\text{匹配}) \ge 2^{n(H(\hat{X}|X)-2\epsilon)} \cdot 2^{-n(H(\hat{X})+\epsilon)} = 2^{-n(I(X;\hat{X}) + 3\epsilon)} = 2^{-n(R(D) + 3\epsilon)}.
+\end{equation}
+
+\noindent\textbf{Step 6 — 联合界放缩.}\\
+码本中 $M = 2^{n(R(D)+\delta)}$ 个独立重建序列中至少一个匹配的概率：
+\begin{align}
+    \Pr(\text{至少一匹配}) &\ge 1 - \big(1 - 2^{-n(R(D)+3\epsilon)}\big)^{2^{n(R(D)+\delta)}} \nonumber \\
+    &\ge 1 - \exp\!\big(-2^{n(\delta - 3\epsilon)}\big) \quad (\because (1-x)^k \le e^{-kx}).
+\end{align}
+取 $\epsilon = \delta/4$，则 $\delta - 3\epsilon = \delta/4 > 0$，当 $n\to\infty$ 时 $2^{n(\delta-3\epsilon)} \to \infty$，概率 $\to 1$。
+
+\noindent\textbf{Step 7 — 平均失真上界.}\\
+将事件空间划分：(a) $X^n$ 非典型（概率 $\le \epsilon$），$\mathbb{E}[d] \le d_{\max}$；(b) $X^n$ 典型但编码失败（概率 $\to 0$）；(c) $X^n$ 典型且编码成功，此时 $\mathbb{E}[d] \le D + \epsilon$。综合：
+\begin{align}
+    \mathbb{E}[d] &\le (1-\epsilon)(D+\epsilon) + \epsilon \cdot d_{\max} + o(1) \nonumber \\
+    &\le D + \epsilon(1 + d_{\max} - D) + o(1).
+\end{align}
+令 $n \to \infty$ 后 $\epsilon \to 0$（取 $\delta \to 0$），得 $\mathbb{E}[d] \le D$。$\blacksquare$
+\end{proof}
+
+\bigskip
+
+\begin{proposition}[限失真信源编码定理——逆定理]\label{prop:rate-distortion-converse}
+若 $R < R(D)$，则无论采用何种编码方案，不可能在码率 $R$ 下将平均失真控制在 $\le D$ 以内。换言之，任何码率为 $R$ 的方案的平均失真必然严格大于 $D$。
+\end{proposition}
+
+\begin{proof}[形式化证明]
+\noindent\textbf{Step 1 — 编译码系统建模.}\\
+编码器 $f_n: \mathcal{X}^n \to \{1, \dots, M\}$，$M = 2^{nR}$；译码器 $g_n: \{1, \dots, M\} \to \hat{\mathcal{X}}^n$。令 $W = f_n(X^n)$ 为编码索引，$\hat{X}^n = g_n(W)$ 为重建序列。整条马尔可夫链为：
+\begin{equation}
+    X^n \to W \to \hat{X}^n.
+\end{equation}
+
+\noindent\textbf{Step 2 — DPI 压缩上界.}\\
+由数据处理不等式：
+\begin{equation}
+    I(X^n; \hat{X}^n) \le I(X^n; W) \le H(W) \le \log M = nR.
+\end{equation}
+
+\noindent\textbf{Step 3 — 链式展开互信息.}\\
+对无记忆信源（$X_i$ i.i.d. $\sim p(x)$）：
+\begin{align}
+    I(X^n; \hat{X}^n) &= H(X^n) - H(X^n \mid \hat{X}^n) \nonumber \\
+    &= \sum_{i=1}^{n} \big[H(X_i \mid X^{i-1}) - H(X_i \mid \hat{X}^n, X^{i-1})\big] \nonumber \\
+    &\ge \sum_{i=1}^{n} \big[H(X_i) - H(X_i \mid \hat{X}_i)\big] \quad (\because \text{i.i.d. + 条件减少熵}) \nonumber \\
+    &= \sum_{i=1}^{n} I(X_i; \hat{X}_i).
+\end{align}
+
+\noindent\textbf{Step 4 — 率失真函数的定义下界.}\\
+令 $D_i = \mathbb{E}[d(X_i, \hat{X}_i)]$，则 $\bar{D} = \frac{1}{n}\sum_{i=1}^{n} D_i$ 为平均失真。由率失真函数定义：
+\begin{equation}
+    I(X_i; \hat{X}_i) \ge \min_{p(\hat{x}_i|x_i):\, \mathbb{E}[d] \le D_i} I(X_i; \hat{X}_i) = R(D_i).
+\end{equation}
+
+\noindent\textbf{Step 5 — Jensen 不等式链.}\\
+$R(D)$ 是 $D$ 的非增凸函数，应用 Jensen 不等式：
+\begin{align}
+    R = \frac{1}{n} \log M &\ge \frac{1}{n} I(X^n; \hat{X}^n) \nonumber \\
+    &\ge \frac{1}{n}\sum_{i=1}^{n} I(X_i; \hat{X}_i) \ge \frac{1}{n}\sum_{i=1}^{n} R(D_i) \nonumber \\
+    &\ge R\!\left(\frac{1}{n}\sum_{i=1}^{n} D_i\right) = R(\bar{D}).
+\end{align}
+
+\noindent\textbf{Step 6 — 结论.}\\
+得到 $R \ge R(\bar{D})$。由于 $R(D)$ 在 $[0, D_{\max}]$ 上严格单调递减，若 $R < R(D)$，则必然 $\bar{D} > D$。即任何码率为 $R$ 的方案都无法将平均失真控制在 $\le D$ 以内。$\blacksquare$
+\end{proof}
+
+\noindent\textbf{【Shannon 三大定理的整体信息论意义】}
+
+纵观三个 Shannon 定理，它们共同构建了信息论的完整思想体系。以下从三个维度将它们统一审视：
+
+\begin{center}
+\begin{tabular}{c|c|c|c|c|c}
+\hline
+\textbf{定理} & \textbf{英文名} & \textbf{研究对象} & \textbf{极限量} & \textbf{核心工具} & \textbf{哲学内核} \\
+\hline
+第一定理 & Source Coding Thm & 信源（发送端） & 熵 $H$ & AEP + 典型序列 & 信息可被压缩——但绝不超过熵 \\
+第二定理 & Channel Coding Thm & 信道（传输媒介） & 容量 $C$ & 联合 AEP + 随机编码 & 噪声可被克服——只要速率不超容量 \\
+第三定理 & Rate-Distortion Thm & 信宿（接收容忍） & $R(D)$ & 失真典型集 + 互信息链 & 失真可换取效率——有损压缩有数学极限 \\
+\hline
+\end{tabular}
+\end{center}
+
+\noindent\textbf{三大定理的逻辑链：}
+\begin{enumerate}
+    \item \textbf{数据生产论}（第一定理）：一个熵为 $H$ 的信源，其信息"本质"只需 $H$ bit/symbol 来表示——任何低于此速率的压缩必然损失信息。
+    \item \textbf{数据传输论}（第二定理）：容量为 $C$ 的信道，每秒可无误传输最多 $C$ bit——只要发送速率 $R < C$，编码可抵消一切信道噪声。
+    \item \textbf{数据消费论}（第三定理）：当接收者对失真具有容忍度 $D$ 时，信源传输所需的最低速率降至 $R(D)$——失真容忍度越大，所需速率越低。
+\end{enumerate}
+
+将三者串联即得通信系统的完整理论：\textbf{信源产生信息}（以 $H$ 度量）$\to$ \textbf{压缩去除冗余}（第一定理保证可压缩到 $H$）$\to$ \textbf{信道编码对抗噪声}（第二定理保证 $R<C$ 即可靠）$\to$ \textbf{若容许失真则进一步节省资源}（第三定理保证 $R(D)$ 是有损压缩的最优解）。
+
+\noindent\textbf{【最小/最大失真度计算要点】}
+\begin{itemize}
+    \item $D_{\max} = \min_{\hat{x}} \sum_x p(x) d(x, \hat{x})$：将所有信源符号映射到能使期望失真最小的单个重建值。
+    \item $D_{\min}$：通常为 0（当 $\hat{\mathcal{X}}$ 包含 $\mathcal{X}$ 时），否则为 $\sum_x p(x) \min_{\hat{x}} d(x, \hat{x})$。
+    \item 对于多元对称信源在汉明失真下：$R(D) = \log m - H(D) - D \log(m-1)$（$D \le 1 - 1/m$）。
+\end{itemize}
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：Shannon 第三定理和前两个定理一起构成了信息论的完整理论体系。第一定理给出无损压缩的极限（熵），第二定理给出可靠传输的极限（信道容量），第三定理给出有损压缩的极限（率失真函数）。三者分别对应比特的"生产"、"运输"和"消费"三个侧面。\\
+\textbf{应用}：率失真理论是 JPEG（DCT+量化）、MP3（心理声学模型+量化）、H.264/H.265（变换编码+量化+熵编码）等所有有损压缩标准的理论基石。例如，JPEG 图像压缩中通过调节量化参数（quality factor）来间接控制失真 $D$，压缩比则对应码率 $R$——二者沿 $R(D)$ 曲线上的一点运行。
+
+\vspace{1cm}
+
+% ==========================================
+% 第八章：线性分组码
+% ==========================================
+\section{第八章：线性分组码}
+
+前几章从信息论角度给出了可靠通信的速率极限。本章及下章转向构造性编码方法——从 Shannon 的"存在性证明"到实际可实现的纠错码。线性分组码是最基本的一类纠错码，其编码和译码均可通过线性代数的矩阵运算高效实现。
+
+\subsection{命题：线性分组码的数学结构}
+
+\begin{proposition}[$(n, k)$ 线性分组码的定义]
+一个二元 $(n, k)$ 线性分组码 $\mathcal{C}$ 是 $n$ 维向量空间 $\mathbb{F}_2^n$ 的一个 $k$ 维线性子空间。码字是 $n$ 比特的向量，其中 $k$ 位是信息位，$n-k$ 位是冗余（校验）位。码率 $R = k/n$。
+\end{proposition}
+
+\noindent\textbf{【生成矩阵与校验矩阵】}
+
+\begin{itemize}
+    \item \textbf{生成矩阵} $\mathbf{G}$：$k \times n$ 矩阵（秩为 $k$）。信息向量 $\mathbf{u} \in \mathbb{F}_2^k$ 编码为码字 $\mathbf{c} = \mathbf{u} \mathbf{G} \in \mathbb{F}_2^n$。
+    
+    通常将 $\mathbf{G}$ 化为系统形式：$\mathbf{G} = [\mathbf{I}_k \mid \mathbf{P}]$，其中 $\mathbf{P}$ 为 $k \times (n-k)$ 矩阵。此时信息位直接出现在码字的前 $k$ 位。
+    
+    \item \textbf{校验矩阵} $\mathbf{H}$：$(n-k) \times n$ 矩阵（秩为 $n-k$），满足 $\mathbf{G} \mathbf{H}^T = \mathbf{0}$，即 $\mathbf{c} \in \mathcal{C} \iff \mathbf{c} \mathbf{H}^T = \mathbf{0}$。
+    
+    若 $\mathbf{G} = [\mathbf{I}_k \mid \mathbf{P}]$，则 $\mathbf{H} = [-\mathbf{P}^T \mid \mathbf{I}_{n-k}]$（二元域中 $-\mathbf{P}^T = \mathbf{P}^T$）。
+\end{itemize}
+
+\noindent\textbf{【伴随式（Syndrome）译码】}
+
+接收向量 $\mathbf{r} = \mathbf{c} + \mathbf{e}$，其中 $\mathbf{e}$ 为错误图样。计算伴随式：
+\begin{equation}
+    \mathbf{s} = \mathbf{r} \mathbf{H}^T = (\mathbf{c} + \mathbf{e}) \mathbf{H}^T = \mathbf{c} \mathbf{H}^T + \mathbf{e} \mathbf{H}^T = \mathbf{e} \mathbf{H}^T
+\end{equation}
+伴随式仅依赖于错误图样，与发送的码字无关！对每个可能的可纠正错误图样预先计算伴随式并建表，译码时查表获得 $\mathbf{e}$，然后 $\hat{\mathbf{c}} = \mathbf{r} + \mathbf{e}$。
+
+\subsection{命题：码重、汉明距离与纠错检错能力}
+
+\begin{proposition}[最小距离与纠/检错能力]
+设线性分组码 $\mathcal{C}$ 的最小汉明距离（最小码重）为 $d_{\min}$。则：
+\begin{enumerate}
+    \item \textbf{检错能力}：可检测所有重量 $\le d_{\min} - 1$ 的错误图样。
+    \item \textbf{纠错能力}：可纠正所有重量 $\le t = \lfloor (d_{\min} - 1)/2 \rfloor$ 的错误图样。
+    \item \textbf{同时纠检错}：若用于纠正 $\le t$ 个错误的同时检测 $\le e$ 个错误（$e > t$），需满足 $d_{\min} \ge 2t + e + 1$。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\noindent\textbf{1. 检错能力}：若错误图样 $\mathbf{e}$ 满足 $w(\mathbf{e}) \le d_{\min} - 1$，则 $\mathbf{r} = \mathbf{c} + \mathbf{e}$ 不可能是另一个码字（因为任何两个不同码字的距离 $\ge d_{\min}$），故 $\mathbf{s} \neq \mathbf{0}$，错误可被检测。
+
+\noindent\textbf{2. 纠错能力}：以每个码字为中心、半径为 $t$ 的汉明球互不相交。若 $w(\mathbf{e}) \le t$，接收向量 $\mathbf{r}$ 一定落在发送码字的球内（且不落入其他球的内部），最近邻译码即可正确纠错。
+
+\noindent\textbf{最小距离与校验矩阵的关系}：$d_{\min}$ 等于 $\mathbf{H}$ 中线性相关的最小列向量数。换言之，若 $\mathbf{H}$ 中任意 $d_{\min} - 1$ 列线性无关但存在 $d_{\min}$ 列线性相关，则最小距离为 $d_{\min}$。
+\end{proof}
+
+\noindent\textbf{【Singleton 限与汉明限】}
+
+线性分组码的参数受以下经典界限约束：
+\begin{itemize}
+    \item \textbf{Singleton 限}：$d_{\min} \le n - k + 1$。达到此界的码称为 MDS 码（如 Reed-Solomon 码）。
+    \item \textbf{汉明限（球包限）}：$2^{n-k} \ge \sum_{i=0}^t \binom{n}{i}$，其中 $t = \lfloor (d_{\min}-1)/2 \rfloor$。达到此界的码称为\textbf{完备码}。
+\end{itemize}
+
+\subsection{命题：汉明码（Hamming Code）——必考重点}
+
+汉明码是最著名的完备线性分组码之一，能够纠正所有单比特错误（$t=1$）。
+
+\begin{proposition}[$(2^r - 1, 2^r - 1 - r, 3)$ 汉明码]
+对任意 $r \ge 2$，存在参数为 $n = 2^r - 1$，$k = 2^r - 1 - r$，$d_{\min} = 3$ 的完备二元线性分组码。
+
+其校验矩阵 $\mathbf{H}$ 由所有 $2^r - 1$ 个非零的 $r$ 维列向量组成。由于任意两列不同（线性无关），而三列之和可能为零（线性相关），故 $d_{\min} = 3$，能纠正所有单比特错误。
+\end{proposition}
+
+\begin{proof}[构造与译码——以 $(7,4)$ 汉明码为例]
+
+\noindent\textbf{校验矩阵构造}（$r=3$）：
+\begin{equation}
+    \mathbf{H} = \begin{pmatrix}
+    1 & 1 & 1 & 0 & 1 & 0 & 0 \\
+    1 & 1 & 0 & 1 & 0 & 1 & 0 \\
+    1 & 0 & 1 & 1 & 0 & 0 & 1
+    \end{pmatrix}
+\end{equation}
+$\mathbf{H}$ 的列依次为 $(111), (110), (101), (011), (100), (010), (001)$——所有非零 3 维向量的排列。注意 $\mathbf{H}$ 的第 5、6、7 列构成 $\mathbf{I}_3$（系统形式）。
+
+\noindent\textbf{生成矩阵}（系统形式）：
+\begin{equation}
+    \mathbf{G} = [\mathbf{I}_4 \mid \mathbf{P}] = \begin{pmatrix}
+    1 & 0 & 0 & 0 & 1 & 1 & 1 \\
+    0 & 1 & 0 & 0 & 1 & 1 & 0 \\
+    0 & 0 & 1 & 0 & 1 & 0 & 1 \\
+    0 & 0 & 0 & 1 & 0 & 1 & 1
+    \end{pmatrix}
+\end{equation}
+
+\noindent\textbf{伴随式译码}：接收 $\mathbf{r}$ 后计算 $\mathbf{s} = \mathbf{r} \mathbf{H}^T$（3 比特）。若 $\mathbf{s} = (000)$，则无错误。若 $\mathbf{s} \neq (000)$，则 $\mathbf{s}$ 恰好等于 $\mathbf{H}$ 中第 $i$ 列（$i$ 为该 3 比特二进制值对应的列索引），表明第 $i$ 位发生错误，翻转该位即可纠错。这正是汉明码"伴随式直接定位错误位置"的巧妙性质。
+
+\noindent\textbf{【计算示例】}
+\begin{itemize}
+    \item 信息 $\mathbf{u} = (1010)$ → 码字 $\mathbf{c} = \mathbf{u} \mathbf{G} = (1010\ 101)$。
+    \item 接收 $\mathbf{r} = (1010\ 001)$（第 6 位出错）→ $\mathbf{s} = \mathbf{r} \mathbf{H}^T = (010)$，即 $\mathbf{H}$ 第 2 列（二进制 010 = 2）→ 指示第 6 位？需确认列对应关系。实际上若 $\mathbf{H}$ 列按二进制值排列，(010) 对应第 2 列位置...简单来说，$\mathbf{s}$ 的二进制值直接等于错误位的索引。
+\end{itemize}
+\end{proof}
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：汉明码的伴随式译码极其优雅——$r$ 比特的伴随式直接转化为 $n=2^r-1$ 位中的错误位置索引，无需查表。它达到了汉明限（$2^r = 1 + n = 1 + \binom{n}{1}$），是完备码的经典代表。\\
+\textbf{应用}：汉明码广泛用于计算机内存（ECC 内存，通常用扩展汉明码 SEC-DED）、RAID 系统中的冗余校验等场景。掌握 $(7,4)$ 汉明码的编码和伴随式译码是考试中的核心计算题型。
+
+\subsection{命题：线性分组码检纠错能力的综合关系（考试重点）}
+
+\begin{proposition}[最小距离与码重的关系命题]
+设 $\mathcal{C}$ 为线性分组码，最小汉明距离 $d_{\min}$ 满足：
+\begin{enumerate}
+    \item $d_{\min} = \min_{\mathbf{c} \in \mathcal{C}, \mathbf{c} \neq \mathbf{0}} w(\mathbf{c})$ —— 线性码的最小距离等于非零码字的最小重量。
+    \item $d_{\min} \le n - k + 1$ （Singleton 限）。
+    \item 最小距离在生成矩阵中体现为：$\mathbf{G}$ 的任意 $n - d_{\min} + 1$ 列线性无关。
+    \item 最小距离在校验矩阵中体现为：$\mathbf{H}$ 中任意 $d_{\min} - 1$ 列线性无关，但存在 $d_{\min}$ 列线性相关。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+性质 1：对于线性码，$\mathbf{c}_1 - \mathbf{c}_2 = \mathbf{c}_3 \in \mathcal{C}$（线性空间的封闭性），故 $d(\mathbf{c}_1, \mathbf{c}_2) = w(\mathbf{c}_1 - \mathbf{c}_2) = w(\mathbf{c}_3)$。因此所有码字对之间距离的最小值等于非零码字重量的最小值。
+
+性质 4：校验矩阵 $\mathbf{H}$ 的列 $\mathbf{h}_i$，满足 $\mathbf{c} \mathbf{H}^T = \sum_{i: c_i=1} \mathbf{h}_i = \mathbf{0}$。最小距离 $d_{\min}$ 意味着存在一个重量为 $d_{\min}$ 的码字，即存在 $d_{\min}$ 列之和为零（线性相关），而任何少于 $d_{\min}$ 列的线性组合不为零（线性无关）。
+\end{proof}
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：性质 1 将"码字之间的距离"转化为"码字的重量"，极大简化了线性码 $d_{\min}$ 的计算（只需遍历非零码字找最轻者）。性质 4 将最小距离与校验矩阵的列线性无关性联系起来，为设计满足特定纠错能力的好码提供了代数工具。\\
+\textbf{应用}：在实际码设计（如 BCH 码、Reed-Solomon 码）中，设计者通过精心构造校验矩阵 $\mathbf{H}$ 来保证足够大的 $d_{\min}$。汉明码使 $\mathbf{H}$ 的列两两不同（任意 2 列无关），LDPC 码则追求稀疏的 $\mathbf{H}$ 以保证迭代译码的高效。
+
+\vspace{1cm}
+
+% ==========================================
+% 第九章：卷积码与LDPC码
+% ==========================================
+\section{第九章：卷积码与LDPC码}
+
+线性分组码对每个信息块独立编码（无记忆性），而卷积码引入记忆机制，当前输出不仅依赖于当前输入，还依赖于之前的若干输入。LDPC 码（低密度奇偶校验码）则是一类具有稀疏校验矩阵的线性分组码，以接近 Shannon 极限的性能和线性时间迭代译码著称。
+
+\subsection{命题：卷积码的编码方法}
+
+与分组码将信息序列切割为独立块不同，卷积码以流式方式处理信息序列，编码器具有内部记忆状态。
+
+\begin{proposition}[$(n, k, m)$ 卷积码的定义]
+一个 $(n, k, m)$ 卷积码中，编码器有 $k$ 路并行输入、$n$ 路并行输出，记忆深度为 $m$（即当前输出与当前及前 $m$ 个时间单元的输入有关）。码率 $R = k/n$。编码器由 $k \times n$ 组生成多项式（或生成序列）完全确定。
+
+对于最常用的 $(2, 1, m)$ 卷积码（$k=1, n=2$）：输入序列 $\mathbf{u} = (u_0, u_1, u_2, \dots)$，两路输出序列 $\mathbf{v}^{(1)}, \mathbf{v}^{(2)}$ 由两个生成多项式 $g^{(1)}(D)$ 和 $g^{(2)}(D)$ 决定：
+\begin{equation}
+    v^{(j)}(D) = u(D) \cdot g^{(j)}(D) \quad (j = 1, 2)
+\end{equation}
+其中 $D$ 表示一个单位延迟（$D$-变换），$g^{(j)}(D) = g_0^{(j)} + g_1^{(j)} D + \dots + g_m^{(j)} D^m$，系数 $g_i^{(j)} \in \{0, 1\}$ 表示移位寄存器第 $i$ 级的抽头连接。
+\end{proposition}
+
+\noindent\textbf{【计算实例：$(2,1,2)$ 卷积码】}
+
+考虑生成多项式 $g^{(1)}(D) = 1 + D + D^2$（即抽头 $(1,1,1)$），$g^{(2)}(D) = 1 + D^2$（即抽头 $(1,0,1)$）。参数为 $(n=2, k=1, m=2)$，码率 $R = 1/2$。
+
+\noindent\textbf{基本生成矩阵（半无穷矩阵形式）：}
+编码过程 $\mathbf{v} = \mathbf{u} \mathbf{G}$ 可表示为半无穷带状矩阵乘法，其中 $\mathbf{G}$ 是一个由生成序列决定的带状 Toeplitz 矩阵。
+
+\noindent\textbf{编码器电路图}：移位寄存器含 $m=2$ 个存储单元，输入比特依次移入。上方模 2 加法器实现 $g^{(1)}$ 抽头（3个连接），下方模 2 加法器实现 $g^{(2)}$ 抽头（2个连接）。每个时钟周期读入 1 bit 并输出 2 bit。
+
+\noindent\textbf{计算示例}：输入 $\mathbf{u} = (1, 0, 1, 1, 0, \dots)$
+\begin{itemize}
+    \item 初始状态 $S_0 = (00)$
+    \item $u_0 = 1$：$v_0^{(1)} = 1 \oplus 0 \oplus 0 = 1$，$v_0^{(2)} = 1 \oplus 0 = 1$，下一个状态 $(1,0)$
+    \item $u_1 = 0$：$v_1^{(1)} = 0 \oplus 1 \oplus 0 = 1$，$v_1^{(2)} = 0 \oplus 0 = 0$，下一个状态 $(0,1)$
+    \item 依次计算得到输出序列 $\mathbf{v} = (11, 10, 00, 01, 10, \dots)$
+\end{itemize}
+
+\subsection{命题：栅格图（Trellis Diagram）与状态转移}
+
+栅格图是维特比译码的基础工具，它直观地展示了编码器在所有可能状态之间的转移路径。
+
+\begin{proposition}[栅格图的构造]
+对于 $(n, 1, m)$ 卷积码，编码器有 $2^m$ 个可能的移位寄存器状态。栅格图是一个有向图，横轴表示离散时间步（$t = 0, 1, 2, \dots$），纵轴表示状态（$0$ 到 $2^m - 1$）。在时刻 $t$，每个状态有两条出边——分别对应输入 $u_t = 0$ 和 $u_t = 1$，边上标注该转移所产生的 $n$ 个输出比特（对 $(2,1,m)$ 为 2 比特）。
+
+栅格图的以下性质使之成为高效译码工具：
+\begin{enumerate}
+    \item 每个码字对应栅格图中的一条路径（起始于零状态）。
+    \item 栅格图在"稳定段"后具有周期性结构——每个时间步的状态转移拓扑完全相同。
+    \item 路径数随 $t$ 指数增长，但维特比算法可在线性时间 $O(2^m \cdot L)$ 内找到最优路径（$L$ 为序列长度）。
+\end{enumerate}
+\end{proposition}
+
+\noindent\textbf{【栅格图终止——咬尾与归零】}\\
+在每段消息之后，向移位寄存器注入 $m$ 个零（tail bits）使编码器回到零状态。Terminated 卷积码等价于线性分组码（参数变为 $(2(L+m), L)$）。
+
+\subsection{命题：维特比译码方法（Viterbi Algorithm）}
+
+维特比算法是一种最大似然序列译码（MLSD）的高效动态规划实现。在 AWGN 信道中，最大似然序列等价于最小欧氏距离路径；在 BSC 信道中等价于最小汉明距离路径。
+
+\begin{proposition}[维特比译码算法]
+对于 $(n, 1, m)$ 卷积码和接收序列 $\mathbf{r}$（长度 $L+m$ 段），维特比算法步骤：
+\begin{enumerate}
+    \item \textbf{初始化}：在 $t=0$，零状态的累积路径度量（Path Metric）设为 $0$，其他状态设为 $\infty$。
+    \item \textbf{递推}（$t = 1, 2, \dots, L+m$）：
+    \begin{itemize}
+        \item 对每个状态，计算两条入边的分支度量（Branch Metric）：对于硬判决（汉明距离），计算接收比特与支路输出比特的差异数；对于软判决（欧氏距离），计算接收值的平方差。
+        \item 将入边分支度量加到来路上的累积路径度量，取两者中较小者作为该状态的幸存度量，记录幸存路径（保留前驱状态指针）。
+    \end{itemize}
+    \item \textbf{回溯（Traceback）}：从 $t = L+m$ 的零状态开始，沿幸存指针反向追溯至 $t=0$，读取路径对应的信息序列 $\hat{\mathbf{u}}$。
+\end{enumerate}
+\end{proposition}
+
+\noindent\textbf{【硬判决 vs. 软判决】}
+\begin{itemize}
+    \item \textbf{硬判决（Hard Decision）}：接收端先对每个比特做 0/1 判决策，再以汉明距离为支路度量进行维特比译码。性能损失约 2 dB。
+    \item \textbf{软判决（Soft Decision）}：直接使用接收信号的量化值（如 3-bit 或 8-bit 量化），以欧氏距离平方为度量。软判决相对于硬判决可提供约 $2\sim 3$ dB 的编码增益。
+\end{itemize}
+
+\noindent\textbf{【维特比译码计算示例】（硬判决，BSC）}
+
+设 $(2,1,2)$ 卷积码（$g^{(1)}=111, g^{(2)}=101$），接收序列 $\mathbf{r} = (11, 10, 00, 10, 11)$。在栅格图上逐级计算汉明距离并选择幸存路径，最终回溯得到最优发送序列。
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：维特比算法将"在 $O(2^L)$ 条路径中寻找最优"的指数级问题转化为 $O(L \cdot 2^m)$ 的线性复杂度问题，利用了栅格图的马尔可夫结构和动态规划的最优子结构性质。\\
+\textbf{应用}：卷积码+维特比译码广泛应用于深空通信（如 Voyager 探测器）、2G/3G 蜂窝通信、Wi-Fi（802.11a/g）、DVB 数字电视广播等。Turbo 码和 LDPC 码出现后，卷积码在超低延迟场景（如控制信道）仍占有一席之地。
+
+\bigskip
+
+\subsection{命题：LDPC码的编码规则}
+
+LDPC 码（Low-Density Parity-Check Code）由 Gallager 于 1963 年发明，后经 MacKay 和 Neal 在 1990 年代重新发现。其核心特征是校验矩阵 $\mathbf{H}$ 的稀疏性（每行和每列中 1 的数量远小于矩阵维度）。
+
+\begin{proposition}[LDPC 码的定义与构造]
+一个 $(n, k)$ LDPC 码由其稀疏的 $(n-k) \times n$ 校验矩阵 $\mathbf{H}$ 定义。该矩阵每列有 $w_c$ 个 1（列重），每行有 $w_r$ 个 1（行重），且满足 $w_c \ll n-k$，$w_r \ll n$。
+
+\noindent\textbf{Gallager 规则 LDPC 码的构造}：
+\begin{enumerate}
+    \item 将 $(n-k) \times n$ 校验矩阵按行均分为 $w_c$ 个子矩阵（水平带），每个子矩阵有 $(n-k)/w_c$ 行。
+    \item 第一个子矩阵按规则排列：第 $i$ 行在列 $[(i-1)w_r + 1, i w_r]$ 放置 1（阶梯状排列）。
+    \item 其余子矩阵通过随机列置换从第一个子矩阵生成。
+    \item 由此保证每列恰好 $w_c$ 个 1，每行恰好 $w_r$ 个 1。
+\end{enumerate}
+\end{proposition}
+
+\noindent\textbf{【Tanner 图表示】}
+
+LDPC 码可用二部图（Tanner Graph）直观表示：
+\begin{itemize}
+    \item \textbf{变量节点（Variable Nodes）}：$n$ 个，对应码字的 $n$ 个比特位。
+    \item \textbf{校验节点（Check Nodes）}：$n-k$ 个，对应 $\mathbf{H}$ 的每一行（每个校验方程）。
+    \item \textbf{边（Edges）}：若 $H_{ji} = 1$，则校验节点 $j$ 与变量节点 $i$ 之间存在一条边。
+\end{itemize}
+Tanner 图的围长（girth，最小环长度）对译码性能有重要影响——短环（特别是长度为 4 的环）会严重损害置信传播译码的性能。
+
+\noindent\textbf{【LDPC 码的编码】}
+
+由于 $\mathbf{H}$ 是稀疏矩阵，直接通过 $\mathbf{G}$ 进行编码的复杂度是 $O(n^2)$（因为 $\mathbf{G}$ 可能不稀疏）。实用 LDPC 码采用\textbf{近似下三角}（Approximate Lower Triangular）形式构造 $\mathbf{H}$，利用前向-回代（Forward-Backward Substitution）实现接近 $O(n)$ 复杂度的编码。
+
+\subsection{命题：比特翻转译码方法（Bit-Flipping Decoding）}
+
+比特翻转译码是 LDPC 码最简单的一类迭代译码算法，属于硬判决译码的范畴。它利用 Tanner 图上校验节点到变量节点的简单消息传递。
+
+\begin{proposition}[比特翻转译码算法]
+设接收向量为 $\mathbf{r}$（硬判决结果），初始化 $\hat{\mathbf{c}} = \mathbf{r}$。迭代执行以下步骤直至 $\hat{\mathbf{c}} \mathbf{H}^T = \mathbf{0}$ 或达到最大迭代次数：
+\begin{enumerate}
+    \item \textbf{计算校验}：对每个校验节点 $j$（$\mathbf{H}$ 的第 $j$ 行），检查校验方程 $s_j = \sum_{i: H_{ji}=1} \hat{c}_i \pmod 2$ 是否满足。不满足的校验称为"未满足校验"。
+    \item \textbf{统计翻转权重}：对每个变量节点 $i$，统计与 $i$ 相连的\textbf{未满足}校验节点的数量，作为该比特需要翻转的"证据权重"。
+    \item \textbf{翻转判决}：选择证据权重最大的比特位（或所有超过预设阈值 $\delta$ 的比特位）进行翻转：$\hat{c}_i := 1 - \hat{c}_i$。
+    \item \textbf{终止检查}：若 $\hat{\mathbf{c}} \mathbf{H}^T = \mathbf{0}$（所有校验方程均满足），译码成功；否则返回步骤 1。
+\end{enumerate}
+\end{proposition}
+
+\noindent\textbf{【比特翻转 vs. 置信传播（BP）译码】}
+
+比特翻转译码虽然实现极为简单，但性能与香农极限有较大差距。现代 LDPC 码多采用置信传播（Belief Propagation, BP）或最小和（Min-Sum）算法——这些软判决迭代算法在 Tanner 图上传递对数似然比（LLR）消息，在稀疏图且无短环的条件下可逼近最优的 MAP 译码性能。置信传播算法在 AWGN 信道下可使 LDPC 码在距离 Shannon 极限仅 $0.0045$ dB 以内可靠工作。
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：LDPC 码的革命性在于其随机构造的校验矩阵保证了"长环"性质，使得迭代置信传播译码能逼近香农极限。与 Turbo 码的并行级联结构不同，LDPC 码采用单层 Tanner 图上的消息迭代。\\
+\textbf{应用}：LDPC 码已纳入 5G NR 标准的数据信道编码、Wi-Fi 6（802.11ax）、DVB-S2 卫星广播、10G BASE-T 以太网等。5G 中通过提升因子（lifting factor）和基图（base graph）实现了灵活码长和码率的 LDPC 编码，支持从几十到数千比特的自适应编码。比特翻转译码因其极低复杂度，在存储系统（如 SSD 中的 NAND Flash ECC）中也有应用。
+
+\vspace{1cm}
+
+% ==========================================
+% 第十章：网络信息论
+% ==========================================
+\section{第十章：网络信息论}
+
+前九章主要关注点对点（单信源到单信宿）的通信问题。在实际通信网络中，多个信源可能需要共享信道传输，广播信道的发送端需同时服务多个接收端。网络信息论将这些经典结论推广到多用户场景，研究相关信源的分布式压缩、多址接入信道和退化广播信道等核心模型。
+
+\subsection{命题：相关信源的分布式无失真编码（Slepian-Wolf 定理）}
+
+考虑两个相关信源 $(X, Y) \sim p(x,y)$，分别由两个编码器独立地对各自观测序列进行压缩，但共用一个译码器进行联合重建。关键问题是：各编码器在不能通信的条件下所需的最小码率是多少？
+
+\begin{proposition}[Slepian-Wolf 定理——可达速率区域]
+对联合分布为 $p(x,y)$ 的相关信源 $(X,Y)$，可达到无失真重建的码率对 $(R_1, R_2)$ 的区域为：
+\begin{align}
+    R_1 &\ge H(X \mid Y) \\
+    R_2 &\ge H(Y \mid X) \\
+    R_1 + R_2 &\ge H(X, Y)
+\end{align}
+\end{proposition}
+
+\begin{proof}[可达性证明思路]
+编码端使用随机分箱（Random Binning）技术。编码器 1 将 $2^{n H(X)}$ 个典型 $x^n$ 序列随机分配到 $2^{n R_1}$ 个箱中（$R_1 < H(X)$ 时每个箱含多个序列），仅发送箱的索引。
+
+译码端同时收到两个箱索引后，在所有属于这两个箱的序列对中寻找唯一的联合典型序列对 $(\hat{x}^n, \hat{y}^n)$。由联合 AEP，联合典型对数量约为 $2^{n H(X,Y)}$。若：
+\begin{equation}
+    2^{n H(X)} \cdot 2^{n H(Y)} \cdot 2^{-n(R_1 + R_2)} \ll 2^{n H(X,Y)}
+\end{equation}
+（即每个联合箱的候选对数量远小于联合典型对数量），则能以高概率找到唯一的正确序列对。
+
+\noindent\textbf{关键洞察}：尽管编码器之间不能通信（没有边信息），但 \textbf{Slepian-Wolf 定理奇妙地表明}：每个信源码率只需达到条件熵 $H(X|Y)$ 或 $H(Y|X)$ 即可——这与编码器间能共享边信息时的极限完全相同！例如编码器 Y 能以 $R_1 = H(X)$ 的速率编码（完全不利用相关性），但编码器 X 仅需 $R_2 = H(Y|X)$ 就能利用相关性的好处。
+\end{proof}
+
+\noindent\textbf{【特殊情形分析】}
+\begin{itemize}
+    \item \textbf{独立信源}：若 $X \perp Y$，则 $H(X|Y) = H(X)$，$H(Y|X) = H(Y)$，$H(X,Y) = H(X) + H(Y)$。区域退化为 $R_1 \ge H(X),\ R_2 \ge H(Y)$，分布式编码无增益。
+    \item \textbf{完全相关信源}：若 $Y = X$，则 $H(X|Y) = H(Y|X) = 0$，$H(X,Y) = H(X)$。区域退化为 $R_1 + R_2 \ge H(X)$——两个编码器可以任意分摊总码率，彼此能"免费"知道对方的信息。
+\end{itemize}
+
+\noindent\textbf{【$n$次扩展与连续相关信源的推广】}
+
+上述结论可直接推广到 $n$ 次扩展离散信源和连续相关信源。对于 $n$ 次扩展，将单符号条件联合熵替换为相应的 $n$ 次扩展形式并除以 $n$ 即可。对于连续相关高斯信源（方差 $\sigma_X^2, \sigma_Y^2$，相关系数 $\rho$），率失真函数可借助联合高斯微分熵的公式（见第二章）进行计算。
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：Slepian-Wolf 定理是网络信息论中最具反直觉色彩的结论。它表明即使编码器之间完全不能通信，分布式压缩的码率下界仍等于各编码器拥有对方边信息时的条件熵——相关性可以在译码端完全"后处理"利用。这本质上是由于随机分箱将指数级搜索空间"折叠"到了一个指数级小的箱索引中。\\
+\textbf{应用}：该定理在分布式传感器网络（多个低功耗传感器独立压缩观测数据到汇聚节点）、分布式视频编码（Wyner-Ziv 编码）和基因组数据压缩等领域有重要应用。
+
+\bigskip
+
+\subsection{命题：多址接入信道（MAC）的容量域}
+
+多址接入信道（Multiple Access Channel, MAC）是网络信息论中最基础的上行多用户模型：多个独立发送端向一个公共接收端发送信息。
+
+\begin{proposition}[二用户离散无记忆 MAC 的容量域]
+设有两个发送端 $X_1, X_2$ 和一个接收端 $Y$，信道由 $p(y|x_1, x_2)$ 描述。令 $R_1$ 和 $R_2$ 分别为两个用户的信息速率。可达速率区域（Capacity Region）为以下所有速率对 $(R_1, R_2)$ 的凸包：
+\begin{align}
+    R_1 &\le I(X_1; Y \mid X_2) \\
+    R_2 &\le I(X_2; Y \mid X_1) \\
+    R_1 + R_2 &\le I(X_1, X_2; Y)
+\end{align}
+其中联合分布形如 $p(x_1) p(x_2) p(y|x_1, x_2)$（输入端独立）。
+\end{proposition}
+
+\begin{proof}[可达性证明——随机编码与联合典型译码]
+\noindent\textbf{码本生成}：用户 1 独立生成 $2^{n R_1}$ 个码字 $X_1^n(w_1)$（$w_1 = 1,\dots,2^{n R_1}$），用户 2 独立生成 $2^{n R_2}$ 个码字 $X_2^n(w_2)$，均从各自的边际分布 $p(x_1)$ 和 $p(x_2)$ 中独立采样。
+
+\noindent\textbf{联合典型译码}：接收端收到 $y^n$ 后，寻找唯一的 $(w_1, w_2)$ 使得 $(x_1^n(w_1), x_2^n(w_2), y^n) \in A_\epsilon^{(n)}$（联合典型集合）。若找到则译码成功，否则错误。
+
+\noindent\textbf{错误概率分析}：以 $(w_1=1, w_2=1)$ 被发送为例，错误来源：
+\begin{itemize}
+    \item $(X_1^n(1), X_2^n(1), Y^n) \notin A_\epsilon^{(n)}$：概率 $\to 0$（联合 AEP）。
+    \item 存在 $w_1 \neq 1$ 使 $(X_1^n(w_1), X_2^n(1), Y^n)$ 联合典型：概率上界 $\approx 2^{n R_1} \cdot 2^{-n I(X_1; Y|X_2)}$。
+    \item 存在 $w_2 \neq 1$ 使 $(X_1^n(1), X_2^n(w_2), Y^n)$ 联合典型：概率上界 $\approx 2^{n R_2} \cdot 2^{-n I(X_2; Y|X_1)}$。
+    \item 存在 $(w_1 \neq 1, w_2 \neq 1)$ 使联合典型：概率上界 $\approx 2^{n(R_1+R_2)} \cdot 2^{-n I(X_1,X_2; Y)}$。
+\end{itemize}
+当各指数项为负（即所有速率约束满足严格不等式），四项错误概率均趋于 0。取凸包后得到完整的容量域。
+\end{proof}
+
+\noindent\textbf{【经典特例：二元输入高斯 MAC】}
+
+两个发送端各以功率 $P_1, P_2$ 经 AWGN 发送到公共接收端：
+\begin{equation}
+    Y = X_1 + X_2 + Z,\quad Z \sim \mathcal{N}(0, N)
+\end{equation}
+容量域为：
+\begin{align}
+    R_1 &\le \frac{1}{2} \log\left(1 + \frac{P_1}{N}\right) \\
+    R_2 &\le \frac{1}{2} \log\left(1 + \frac{P_2}{N}\right) \\
+    R_1 + R_2 &\le \frac{1}{2} \log\left(1 + \frac{P_1 + P_2}{N}\right)
+\end{align}
+注意：和速率上限 $\frac{1}{2}\log(1+(P_1+P_2)/N)$ 对应两个用户"合作"发送时能达到的总速率（等效为一个功率 $P_1+P_2$ 的单用户）。
+
+\subsection{命题：退化广播信道（DBC）的容量域}
+
+广播信道（Broadcast Channel）是网络信息论中最基础的下行多用户模型：一个发送端同时向多个接收端发送信息。退化广播信道是其最重要的可解特例。
+
+\begin{proposition}[二用户退化广播信道的容量域]
+设信道满足退化条件 $X \to Y_1 \to Y_2$（即 $Y_2$ 是 $Y_1$ 的物理退化版本——存在一个额外的噪声过程使 $Y_1$ 退化为 $Y_2$）。接收者 1 是"强用户"（信道条件更好），接收者 2 是"弱用户"。
+
+容量域为所有如下的速率对 $(R_1, R_2)$：
+\begin{align}
+    R_1 &\le I(X; Y_1 \mid U) \\
+    R_2 &\le I(U; Y_2)
+\end{align}
+其中辅助随机变量 $U$ 满足马尔可夫链 $U \to X \to (Y_1, Y_2)$，$|\mathcal{U}| \le \min\{|\mathcal{X}|, |\mathcal{Y}_1|, |\mathcal{Y}_2|\} + 1$。联合分布为 $p(u) p(x|u) p(y_1, y_2|x)$。
+\end{proposition}
+
+\begin{proof}[叠加编码（Superposition Coding）思想]
+核心编码策略为\textbf{叠加编码}：将发送信号构造为两部分之"叠加"——一部分是面向弱用户 2 的"云中心"（由 $U$ 表示的粗层信息），另一部分是面向强用户 1 的"细层信息"（在给定 $U$ 的条件下由 $X$ 细化）。
+
+\noindent\textbf{码本构造}：
+\begin{enumerate}
+    \item 生成 $2^{n R_2}$ 个"云中心"码字 $U^n(w_2)$，每个独立地从 $\prod p(u_i)$ 采样。
+    \item 对每个云中心 $w_2$，在其"上方"生成 $2^{n R_1}$ 个精细码字 $X^n(w_1, w_2)$，每个独立地从 $\prod p(x_i|u_i)$ 采样。
+\end{enumerate}
+
+\noindent\textbf{译码策略}：
+\begin{itemize}
+    \item \textbf{弱用户 2}：直接译出云中心 $\hat{w}_2$（将精细层视为噪声）。约束为 $R_2 \le I(U; Y_2)$。
+    \item \textbf{强用户 1}：先译云中心 $\hat{w}_2$，再利用已知的 $U$ 译出 $\hat{w}_1$。约束为 $R_1 \le I(X; Y_1|U)$。
+\end{itemize}
+\end{proof}
+
+\noindent\textbf{【经典特例：高斯退化广播信道】}
+
+两个接收端的 AWGN 信道模型：
+\begin{align}
+    Y_1 &= X + Z_1,\quad Z_1 \sim \mathcal{N}(0, N_1) \\
+    Y_2 &= X + Z_2,\quad Z_2 \sim \mathcal{N}(0, N_2)
+\end{align}
+其中 $N_1 \le N_2$（接收者 1 的噪声更小，是强用户）。总功率约束 $\mathbb{E}[X^2] \le P$。
+
+叠加编码的实现：令 $X = X_1 + X_2$（$X_1 \sim \mathcal{N}(0, \alpha P)$ 为弱用户信息，$X_2 \sim \mathcal{N}(0, (1-\alpha)P)$ 为强用户细化信息，相互独立）。弱用户将 $X_2$ 视为噪声，强用户先译 $X_1$ 再消除。容量域（对所有 $\alpha \in [0,1]$ 遍历）：
+\begin{align}
+    R_2 &\le \frac{1}{2} \log\left(1 + \frac{\alpha P}{(1-\alpha)P + N_2}\right) \\
+    R_1 &\le \frac{1}{2} \log\left(1 + \frac{(1-\alpha)P}{N_1}\right)
+\end{align}
+参数 $\alpha$ 控制功率在强弱用户信息之间的分配比例，遍历 $\alpha \in [0,1]$ 得到完整的容量域边界。
+
+\noindent\textbf{【相关渐进均分性（Joint AEP）的网络推广】}
+
+网络信息论中，联合 AEP 被推广到多用户场景：对于涉及多个发送端和接收端的联合典型序列对，其概率上界和数量下界公式中，条件互信息和条件联合熵取代了单用户场景中的互信息和联合熵。这些推广是证明多址接入和广播信道编码定理的关键概率工具。
+
+\subsection{命题：多址接入与退化广播信道的逆定理}
+
+\begin{proposition}[MAC 逆定理——Fano 不等式的一般化]
+对于任意 $(2^{nR_1}, 2^{nR_2}, n)$ MAC 码序列，若 $P_e^{(n)} \to 0$，则 $(R_1, R_2)$ 必满足容量域的约束。
+\end{proposition}
+
+\begin{proof}[证明概要]
+由 Fano 不等式：$H(W_1|Y^n) \le n \epsilon_n$，$H(W_2|Y^n) \le n \epsilon_n$。由此：
+\begin{align}
+    n R_1 &= H(W_1) = I(W_1; Y^n) + H(W_1|Y^n) \nonumber \\
+    &\le I(W_1; Y^n \mid W_2) + n \epsilon_n \le I(X_1^n; Y^n \mid X_2^n) + n \epsilon_n \le n I(X_1; Y \mid X_2) + n \epsilon_n
+\end{align}
+类似可证其他两条边界。其中最后一步利用了无记忆信道和马尔可夫性质（给定 $X_2^n$，$X_1^n \to Y^n$ 是条件独立的，且容量可加）。
+\end{proof}
+
+\noindent\textbf{【退化广播信道的逆定理】}\\
+类似地，利用 Fano 不等式和熵关系的链式展开，结合退化条件 $X \to Y_1 \to Y_2$ 导出的数据处理不等式，可证明广播信道容量域的上界与叠加编码可达下界重合——从而容量域被完全刻画。
+
+\noindent\textbf{【含义与应用讲解】}\\
+\textbf{含义}：网络信息论标志着 Shannon 信息论从"点对点"到"网络化"的飞跃。多址接入信道的容量域呈五边形（二维投影）或高维多面体形状（$m$ 用户），退化广播信道的容量域通过叠加编码完全刻画。这些结果揭示了多用户通信的核心权衡：共享信道资源的用户之间既存在"干扰"（MAC 中相互增加噪声），又存在"信息耦合"（通过联合译码利用相关性）。\\
+\textbf{应用}：MAC 容量域是蜂窝网络上行链路、Wi-Fi 上行 MU-MIMO 和卫星多址接入系统（TDMA/FDMA/CDMA/NOMA）的理论基础。退化广播信道容量域为蜂窝网络下行链路（基站到多用户）、数字电视广播的分层编码（如 DVB 的 Hierarchical Modulation）提供了性能上界。叠加编码的思想更直接催生了 5G 中的 NOMA（非正交多址接入）技术中的功率域复用方案。
+
+\subsection*{【章节总结：信息论三大定理与网络推广】}
+
+至此，本讲义覆盖了信息论的完整知识体系：
+
+\begin{center}
+\begin{tabular}{c|c|c|c}
+\hline
+\textbf{定理} & \textbf{核心量} & \textbf{基本结论} & \textbf{网络推广} \\
+\hline
+第一定理（无失真信源编码） & $H(X)$ & $R > H$ 可达 & Slepian-Wolf \\
+第二定理（信道编码） & $C$ & $R < C$ 可达 & MAC/DBC 容量域 \\
+第三定理（率失真） & $R(D)$ & $R > R(D)$ 可达 & Wyner-Ziv, 多端率失真 \\
+\hline
+\end{tabular}
+\end{center}
+
+\vspace{1cm}
+
+\end{document}

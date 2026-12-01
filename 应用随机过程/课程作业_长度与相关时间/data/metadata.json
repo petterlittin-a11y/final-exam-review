@@ -1,0 +1,38 @@
+{
+  "seed": 20261116,
+  "python": "3.12.14",
+  "numpy": "2.3.5",
+  "mean_M": 10000,
+  "tau_M": 2000,
+  "sampling_M": 10000,
+  "taus_s": [
+    0.2,
+    1.0,
+    4.0
+  ],
+  "ratios": [
+    0.2,
+    0.5,
+    1,
+    2,
+    5,
+    10,
+    20,
+    50,
+    100,
+    200
+  ],
+  "mean_delta_over_tau": 0.02,
+  "tau_estimator_delta_s": 0.05,
+  "time_window": "T=N*delta; X0 is stationary, sample X1 through XN",
+  "ci": "MSE +/- 1.96 * sample SD(squared sample means) / sqrt(M)",
+  "max_mse_relative_error_percent": 2.7536627060577246,
+  "max_discretization_relative_error_percent": 0.0678499660755616,
+  "max_abs_mse_mc_z": 2.447025453104632,
+  "elapsed_seconds": 6.665835200001311,
+  "output_rows": {
+    "mean": 60,
+    "tau": 14,
+    "sampling": 18
+  }
+}
